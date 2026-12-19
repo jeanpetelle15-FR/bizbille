@@ -1,0 +1,11 @@
+{
+  "appId": "ca.bizbille.jeu",
+  "appName": "Bizbille",
+  "webDir": "www",
+  "backgroundColor": "#24505A",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

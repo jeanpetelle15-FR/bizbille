@@ -1,0 +1,97 @@
+# Fabrique Bizbille à chaque mise à jour :
+#  - l'application Android (bizbille.apk), à télécharger depuis la page « Releases »
+#  - la version iPhone (et ordinateur), publiée sur GitHub Pages, à ajouter sur l'écran d'accueil
+name: Fabriquer Bizbille
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 9 * * 1' # chaque lundi : GitHub garde la clé de signature en mémoire (sinon il l'oublie après 7 jours)
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: bizbille
+  cancel-in-progress: true
+jobs:
+  garder-la-cle:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            android/app/bizbille.keystore
+            android/keystore.properties
+          key: bizbille-cle-v1
+  android:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx cap sync android
+      # La clé qui signe l'application n'est jamais dans le dépôt (il est public) : GitHub la crée à la première fabrication
+      # et la garde dans son cache privé, pour que chaque nouvelle version s'installe par-dessus l'ancienne.
+      - name: Retrouver la clé de signature
+        id: key
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            android/app/bizbille.keystore
+            android/keystore.properties
+          key: bizbille-cle-v1
+      - name: Créer la clé de signature (première fois seulement)
+        if: steps.key.outputs.cache-hit != 'true'
+        run: |
+          P=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore android/app/bizbille.keystore -alias bizbille -keyalg RSA -keysize 2048 -validity 10000 -storepass "$P" -keypass "$P" -dname "CN=Bizbille, O=Bizbille, C=CA" >/dev/null 2>&1
+          printf 'storeFile=bizbille.keystore\nstorePassword=%s\nkeyAlias=bizbille\nkeyPassword=%s\n' "$P" "$P" > android/keystore.properties
+      - name: Garder la clé de signature
+        if: steps.key.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            android/app/bizbille.keystore
+            android/keystore.properties
+          key: bizbille-cle-v1
+      - name: Construire l'APK
+        working-directory: android
+        env:
+          BZ_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - run: cp android/app/build/outputs/apk/release/app-release.apk bizbille.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bizbille-apk
+          path: bizbille.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Bizbille 1.${{ github.run_number }}
+          body: Télécharge bizbille.apk sur le téléphone Android et ouvre-le pour l'installer.
+          files: bizbille.apk
+          make_latest: true
+  pages:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: www
+      - id: deploy
+        uses: actions/deploy-pages@v4

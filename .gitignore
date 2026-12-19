@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+# la clé qui signe l'application Android ne doit jamais être dans le dépôt
+*.keystore
+*.jks
+android/keystore.properties

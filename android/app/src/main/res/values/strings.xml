@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bizbille</string>
+    <string name="title_activity_main">Bizbille</string>
+    <string name="package_name">ca.bizbille.jeu</string>
+    <string name="custom_url_scheme">ca.bizbille.jeu</string>
+</resources>
