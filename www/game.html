@@ -865,12 +865,12 @@ card.addEventListener("click",function(e){
   else if(t.id==="ocreate")onlineCreate();
   else if(t.id==="ojoin")onlineJoin();
   else if(t.id==="oready")netReady();
-  else if(t.id==="oleave"){if(NET&&NET.host)leaveAsk();else netLeave()}
-  else if(t.id==="pquit")localQuit();
+  else if(t.id==="oleave")leaveAsk();
+  else if(t.id==="pquit")localQuitAsk();
   else if(t.id==="hstop")hostStopAsk();
   else if(t.id==="hclose")leaveAsk();
   else if(t.id==="ore")reToggle();
-  else if(t.id==="oquit"){if(NET&&NET.host)leaveAsk();else netLeave()}
+  else if(t.id==="oquit")leaveAsk();
 
   else if(t.id==="tomenu")menu();
   else if(t.id==="back"){modal.hidden=true;SCR="jeu"}
@@ -1322,7 +1322,7 @@ function netSeats(){if(!NET||!NET.host)return;if(!NET.live)hostCheck();NET.T.ev(
 function hostCheck(){ // au moins 2 joueurs et tous les joueurs humains prêts : la partie part après le compte à rebours
   var n=0,hum=0,rdy=0,sig="";
   K.forEach(function(k){var s=NET.seats[k];sig+=k+(s?s.t+(s.id||"")+(s.r?1:0):"-")+"|";if(!s)return;n++;if(s.t==="h"){hum++;if(s.r)rdy++}});
-  var go=n>=2&&hum>0&&rdy===hum;
+  var go=hum>=2&&rdy===hum; // il faut au moins 2 joueurs : les bots ne comptent pas
   if(go&&(!NET.cd||NET.cdSig!==sig)){var me=NET;clearTimeout(NET.cd);NET.cdSig=sig;NET.cdOn=true;NET.cdT0=performance.now();
     NET.cd=setTimeout(function(){if(NET!==me)return;NET.cd=null;NET.cdOn=false;if(NET.host&&!NET.live)hostStart()},CDMS)}
   else if(!go&&NET.cd){clearTimeout(NET.cd);NET.cd=null;NET.cdOn=false;NET.cdSig=""}
@@ -1500,10 +1500,10 @@ function lobbyCard(){
 }
 function lobbyStat(){ // la phrase d'état et le bouton « Prêt »
   if(!NET||NET.live)return;var st=$("#ostat"),bt=$("#oready");if(!st||!bt)return;
-  var n=0,s=NET.seats[NET.me];K.forEach(function(k){if(NET.seats[k])n++});
+  var hum=0,s=NET.seats[NET.me];K.forEach(function(k){var q=NET.seats[k];if(q&&q.t==="h")hum++}); // les bots ne comptent pas comme joueurs
   var mine=!!(s&&s.r),txt;
   if(NET.cdOn)txt="Tout le monde est prêt ! La partie commence dans "+Math.max(1,Math.ceil((CDMS-(performance.now()-NET.cdT0))/1000))+"…";
-  else if(n<2)txt=NET.host?"Ajoute un bot ou attends un autre joueur.":"En attente d’autres joueurs…";
+  else if(hum<2)txt=NET.host?"Il faut au moins 2 joueurs pour commencer (les bots ne comptent pas).":"En attente d’autres joueurs…";
   else if(!mine)txt="Écris ton nom et touche « Prêt ».";
   else txt="En attente que tout le monde soit prêt…";
   if(st.textContent!==txt)st.textContent=txt;
@@ -1533,7 +1533,7 @@ function onlineJoin(){
     if(SCR!=="online"){obusy(false);return}return inTime(netOpen(false,code),12000).then(function(){var n=NET;setTimeout(function(){if(NET===n&&NET&&!NET.ok)netBack("La partie ne répond pas. Vérifie le code.")},9000)});
   }).catch(function(){if(e)e.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)});
 }
-var GAME_VERSION="1.1.0",CHANGELOG=[{"v": "1.1.0", "notes": ["Nouvel accueil : « En local » ou « En ligne »", "Nouvelle apparence « Plastique » (celle de départ) et « Black light » : lumière noire, lasers et photons", "Le pinceau en haut à droite change l’apparence à tout moment, même pendant une partie", "Menu ≡ : Reprendre ou Quitter ; l’hôte peut arrêter la partie pour tout le monde", "En ligne : « Rejoindre avec un code », et la revanche : chacun choisit Rejouer, la partie repart après 10 secondes", "Les cases se cassent en morceaux quand on les choisit", "Plus de temps avant l’aide : l’écran s’assombrit après 6 secondes, le doigt arrive après 9 secondes", "Le jeu reste à la verticale et l’écran ne se met plus en veille", "Le bouton retour d’Android ramène à la page d’avant (avec la nouvelle appli)"]}, {"v": "1.0.0", "notes": ["Première version installable sur téléphone", "Jeu en ligne : code de partie et bouton « Prêt »", "Mises à jour automatiques du jeu"]}]; // la version du jeu et ses notes (la plus récente en premier)
+var GAME_VERSION="1.1.1",CHANGELOG=[{"v": "1.1.1", "notes": ["Avant de quitter, le jeu demande toujours si tu veux vraiment quitter ; si l’hôte quitte le salon, le groupe est dissous", "En ligne : il faut au moins 2 joueurs pour commencer (les bots ne comptent pas)", "Plastique : un impact remplace l’étoile quand une bille frappe un bumper", "Android : pour que l’écran ne tourne plus, installe la nouvelle appli"]}, {"v": "1.1.0", "notes": ["Nouvel accueil : « En local » ou « En ligne »", "Nouvelle apparence « Plastique » (celle de départ) et « Black light » : lumière noire, lasers et photons", "Le pinceau en haut à droite change l’apparence à tout moment, même pendant une partie", "Menu ≡ : Reprendre ou Quitter ; l’hôte peut arrêter la partie pour tout le monde", "En ligne : « Rejoindre avec un code », et la revanche : chacun choisit Rejouer, la partie repart après 10 secondes", "Les cases se cassent en morceaux quand on les choisit", "Plus de temps avant l’aide : l’écran s’assombrit après 6 secondes, le doigt arrive après 9 secondes", "Le jeu reste à la verticale et l’écran ne se met plus en veille", "Le bouton retour d’Android ramène à la page d’avant (avec la nouvelle appli)"]}, {"v": "1.0.0", "notes": ["Première version installable sur téléphone", "Jeu en ligne : code de partie et bouton « Prêt »", "Mises à jour automatiques du jeu"]}]; // la version du jeu et ses notes (la plus récente en premier)
 // ---------- Les mises à jour ----------
 // Le jeu regarde s'il existe une nouvelle version sur la page GitHub du jeu et la télécharge en arrière-plan.
 // On ne dérange jamais une partie : la mise à jour est demandée (et obligatoire) seulement quand on veut commencer une partie.
@@ -1662,13 +1662,14 @@ function pauseCard(){
   modal.hidden=false;
 }
 function localQuit(){gid++;over=true;winKey=null;cardReset();menu()} // on abandonne la partie : retour au salon
-function leaveAsk(){ // quitter le salon en ligne : on demande avant
+function localQuitAsk(){dlgAsk("Veux-tu vraiment quitter la partie ?","La partie en cours sera abandonnée.",localQuit)}
+function leaveAsk(){ // quitter le salon en ligne : on demande toujours avant ; si c'est l'hôte, le groupe est dissous
   if(!NET||!NET.on){home();return}
-  if(NET.host)dlgAsk("Fermer le salon ?","Tout le monde retournera à l’accueil.",hostClose);
-  else dlgAsk("Quitter le salon ?","",netLeave);
+  if(NET.host)dlgAsk("Veux-tu vraiment quitter le salon ?","Tu es l’hôte : le groupe sera dissous et tout le monde retournera à l’accueil.",hostClose);
+  else dlgAsk("Veux-tu vraiment quitter le salon ?",NET.live&&!over?"Un bot prendra ta place dans la partie.":"Tu retourneras à l’accueil.",netLeave);
 }
 function hostClose(){if(!NET)return;try{NET.T.ev("close",{})}catch(e){}netLeave()} // le créateur ferme le salon : les autres retournent à l'accueil
-function hostStopAsk(){dlgAsk("Arrêter la partie pour tout le monde ?","Tout le monde retourne dans le salon d’attente.",hostStop)}
+function hostStopAsk(){dlgAsk("Veux-tu vraiment quitter la partie ?","Tu es l’hôte : la partie s’arrêtera pour tout le monde et le groupe retournera dans le salon d’attente.",hostStop)}
 function hostStop(){ // le créateur arrête la partie : tout le monde revient dans le salon d'attente, il faut redire « Prêt »
   if(!NET||!NET.host||!NET.live)return;NET.T.ev("stop",{});
   K.forEach(function(k){var s=NET.seats[k];if(!s)return;if(s.t==="b"&&s.rep)NET.seats[k]=null;else if(s.t==="h")s.r=false}); // les bots du départ restent
@@ -1744,7 +1745,7 @@ var CAPAPP=null;
   if(CAPAPP&&CAPAPP.addListener){var p=CAPAPP.addListener("backButton",function(){goBack()});if(p&&p.catch)p.catch(function(){})}}catch(e){CAPAPP=null}})();
 function goBack(){
   if(!dlgw.hidden){dlgClose();return}
-  if(!homeEl.hidden){try{if(CAPAPP&&CAPAPP.exitApp)CAPAPP.exitApp()}catch(e){}return} // à l'accueil : on sort du jeu
+  if(!homeEl.hidden){if(CAPAPP&&CAPAPP.exitApp)dlgAsk("Veux-tu vraiment quitter Bizbille ?","",function(){try{CAPAPP.exitApp()}catch(e){}});return} // à l'accueil : on demande avant de sortir du jeu
   if(SCR==="salon"||SCR==="online"){home();return}
   if(SCR==="lobby"){leaveAsk();return}
   if(SCR==="pause"){modal.hidden=true;SCR="jeu";return}
@@ -2431,10 +2432,10 @@ function drawFlashes(){
       if(gp&&!gp.post){var am=.14*(1-age/LIFE)*f.s,wv=Math.sin(age/28),sx=1+am*(1+wv)/2,sy=1+am*(1-wv)/2;
         ctx.save();ctx.globalAlpha=1;ctx.translate(gp.cx,gp.cy);ctx.scale(sx,sy);ctx.translate(-gp.cx,-gp.cy);ctx.drawImage(gp.c,gp.x0,gp.y0,gp.w,gp.h);ctx.restore()}
       var g3=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,14);g3.addColorStop(0,"rgba(255,255,255,"+(.85*k)+")");g3.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=g3;ctx.fillRect(f.x-14,f.y-14,28,28);
-    }else if(sk==="plastique"){ // une étoile de plastique jaune qui saute au point de choc
+    }else if(sk==="plastique"){ // un impact de plastique jaune au point de choc (la forme d'éclat de l'ancienne version papier)
       var sc=.55+.45*Math.min(1,age/70);ctx.globalAlpha=Math.min(1,k*1.5);
-      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);ctx.scale(sc,sc);star(ctx,14,6.5,5);ctx.lineJoin="round";ctx.lineWidth=4.4;ctx.strokeStyle="#2A1170";ctx.stroke();
-      var gs=ctx.createLinearGradient(0,-14,0,14);gs.addColorStop(0,"#FFE680");gs.addColorStop(.55,"#FFB21E");gs.addColorStop(1,"#F08C00");ctx.fillStyle=gs;ctx.fill();
+      ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);ctx.scale(sc,sc);star(ctx,16,8,8);ctx.lineJoin="round";ctx.lineWidth=4.4;ctx.strokeStyle="#2A1170";ctx.stroke();
+      var gs=ctx.createLinearGradient(0,-16,0,16);gs.addColorStop(0,"#FFE680");gs.addColorStop(.55,"#FFB21E");gs.addColorStop(1,"#F08C00");ctx.fillStyle=gs;ctx.fill();
       ctx.lineWidth=1.4;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.stroke();ctx.restore();
     }else if(sk==="papier"){
       var sc=.55+.45*Math.min(1,age/70);ctx.globalAlpha=Math.min(1,k*1.5);
