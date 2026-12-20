@@ -2,8 +2,32 @@
   "rules": {
     "rooms": {
       "$code": {
-        ".read": true,
-        ".write": true
+        ".read": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/)",
+        ".write": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/) && !newData.exists()",
+        "m": {
+          "$id": {
+            ".write": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/) && $id.matches(/^[a-z0-9]{4,40}$/)",
+            ".validate": "newData.hasChildren(['n', 'h']) && newData.child('n').isString() && newData.child('n').val().length <= 40 && (newData.child('h').val() === 0 || newData.child('h').val() === 1)",
+            "n": { ".validate": true },
+            "h": { ".validate": true },
+            "$other": { ".validate": false }
+          }
+        },
+        "e": {
+          "$ev": {
+            ".write": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/) && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['f', 'k', 'd']) && newData.child('f').isString() && newData.child('f').val().length <= 64 && newData.child('k').isString() && newData.child('k').val().length <= 16 && newData.child('d').isString() && newData.child('d').val().length <= 20000",
+            "f": { ".validate": true },
+            "k": { ".validate": true },
+            "d": { ".validate": true },
+            "$other": { ".validate": false }
+          }
+        },
+        "s": {
+          ".write": "$code.matches(/^[A-HJKMNP-Z2-9]{4}$/)",
+          ".validate": "newData.isString() && newData.val().length <= 20000"
+        },
+        "$other": { ".validate": false }
       }
     }
   }

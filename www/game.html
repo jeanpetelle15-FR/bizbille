@@ -381,6 +381,49 @@ html.land #turn{display:flex}
 <script>
 (function(){
 "use strict";
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// BIZBILLE : tout le jeu tient dans ce fichier (HTML, CSS et ce script). Deux pièces viennent d'ailleurs :
+//   · Rapier 2D, le moteur physique (WebAssembly), chargé au démarrage (fichier local dans l'appli, sinon jsDelivr) ;
+//   · Firebase Realtime Database, seulement pour jouer en ligne, chargé à la première partie en ligne.
+//
+// LA PARTIE
+//   Un plateau de 7 étages × 5 colonnes de tuiles de couleur, posées entre des bumpers en forme de pentagone ;
+//   chaque joueur a 3 billes posées sur les tuiles. À son tour, on tourne la roue (elle donne une couleur), puis on retire
+//   une tuile de cette couleur : les billes tombent, rebondissent et peuvent atteindre les zones d'arrivée, en bas.
+//   Le premier dont les 3 billes sont arrivées gagne. Les distances sont en « unités » (u) : le plateau fait 528 × 1077 u.
+//
+// PLAN DU SCRIPT (dans l'ordre du fichier ; chaque partie commence par un en-tête « // ==== »)
+//    1. Réglages et outils ....... couleurs (K, C), noms des joueurs (pname), géométrie (X0, CW, TW…, ty, tcx), hasard (rnd)
+//    2. La page et l'état ........ éléments de la page (cv, card, modal, wheel…), rôles des joueurs (roles), échelle (scl)
+//    3. Les sons ................. tout est synthétisé avec WebAudio : tone, whoosh, hitSound, collideSounds, sfx…
+//    4. La physique .............. monde Rapier, groupes de collision, bumpers (brass), trappes (mkFlap),
+//                                  résistance au roulement (rollResist), un pas de physique (physStep)
+//    5. Une partie ............... newGame (crée tout), la roue (layoutWheel, spin), retirer une tuile (removeTile),
+//                                  les tours (startTurn, next, settled), le bot (botChoice, botMove), la fin (end),
+//                                  le salon du jeu local (menu), la surveillance des chutes et des arrivées (step)
+//    6. Le bandeau et la fête .... la petite bille du joueur actif (drawBadge), le logo (drawLogo), le feu d'artifice
+//                                  de la victoire (startFireworks, fw…), la roue qui invite à la toucher (wheelFx)
+//    7. En ligne ................. l'hôte calcule la physique, les invités rejouent ses « photos » avec un petit retard
+//                                  (netFrame → netSt → netApply) ; les messages et leurs règles sont décrits devant netEv
+//    8. Les mises à jour ......... le jeu se met à jour seul depuis GitHub Pages (majStart, updCheck, notes en onglets)
+//    9. Les pages ................ accueil (home), jouer en ligne, menu ≡ (pauseCard), apparences (skinDlg), revanche,
+//                                  bouton retour d'Android (goBack), questions « Veux-tu vraiment quitter ? » (dlgAsk),
+//                                  l'image de l'accueil (hTitle…), le jeu à la verticale (landCheck), l'écran allumé (wakeOn)
+//   10. La boucle d'animation .... frame : physique à 120 pas par seconde (chez l'hôte ou en local), réseau, dessin ;
+//                                  resize : la mise à l'échelle du plateau à l'écran
+//   11. Les apparences ........... SKINS (couleurs, police), BOARD[apparence] (le décor fixe, dessiné une seule fois dans
+//                                  la toile « stat »), tuiles et billes préparées en petites images (tileSprite, marbleSprites),
+//                                  éclats des chocs (drawFlashes), tuiles qui se cassent (breakTile), une image du jeu (draw),
+//                                  changer d'apparence (setSkin)
+//   12. Le démarrage ............. textures, écouteurs, puis la boucle et le chargement du moteur (tout en bas)
+//
+// POUR S'Y RETROUVER
+//   · Tout ce qui bouge est dessiné à chaque image par draw(t) ; ce qui ne bouge pas est préparé une fois (stat, SPR, TSP).
+//   · Ce qui change d'une apparence à l'autre : chercher skin==="bois" (ou "gelee", "plastique", "neon").
+//   · Les réglages (localStorage) commencent tous par « bizbille- » (apparence, noms, identifiant, mise à jour…).
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+// ==================== 1. RÉGLAGES ET OUTILS ====================
 function $(s){return document.querySelector(s)}
 // Moteur physique : Rapier (WebAssembly), chargé au démarrage de la page
 var RURL="https://cdn.jsdelivr.net/npm/@dimforge/rapier2d-compat@0.21.0/dist/rapier.mjs";
@@ -414,6 +457,7 @@ function tileColors(){ // les couleurs des cases au début : au hasard, mais jam
   return cs;
 }
 
+// ==================== 2. LA PAGE ET L'ÉTAT DE LA PARTIE ====================
 var cv=$("#cv"),ctx=cv.getContext("2d"),mn=$("#mn"),wheel=$("#wheel"),spinBtn=$("#ww"),dock=$("#dock"),txt=$("#txt"),dot=$("#dot"),sc=$("#sc"),modal=$("#modal"),card=$("#card"),hud=$("#hud"),dotc=$("#dotc");
 var stat=document.createElement("canvas");var bn=$("#banner");
 var roles={red:"human",yellow:"off",green:"off",blue:"bot"};
@@ -424,6 +468,7 @@ function later(fn,ms){var g=gid;setTimeout(function(){if(g===gid)fn()},ms)}
 function isBot(){return players&&roles[players[turn]]==="bot"}
 
 /* ---------- Son : synthese Web Audio, sans musique ---------- */
+// ==================== 3. LES SONS (synthétisés avec WebAudio, aucun fichier) ====================
 var ac=null,master=null,noiseBuf=null,sOn=true,voices=0,lastHit=0,hits=[],pairT={},pc=0,lastArr=0;
 function audio(){
   if(!ac){
@@ -532,6 +577,9 @@ $("#snd").addEventListener("click",function(){
 });
 
 /* ---------- Physique : Rapier (vrais cercles, coins arrondis exacts) ---------- */
+// ==================== 4. LA PHYSIQUE (Rapier) : le plateau, les bumpers, les trappes, les billes ====================
+// Les bumpers et les murs sont fixes ; les tuiles sont des boîtes fixes qu'on retire ; les trappes du bas (flaps) pivotent ;
+// les billes sont des disques. Le moteur compte en mètres : S unités du jeu = 1 m.
 var world=null,eq=null,ground=null,kinds={},mByCol={},fByCol={},flaps=[],TH0=.14,THM=1.3;
 // groupes de collision : (appartenance << 16) | filtre
 var G_DECOR=0x0001FFFF,G_BILLE=0x0002FFFF,G_ARRIVEE=0x0006FFFF,G_LID=0x00040004,G_FLAP=0x00080002;
@@ -602,6 +650,10 @@ function physStep(){
   rollResist();
   collideSounds();
 }
+// ==================== 5. UNE PARTIE : création, roue, tuiles, tours, bots, fin ====================
+// Les phases d'un tour (variable phase) : "turn" (annonce) → "spin" (on peut tourner la roue) → "wheel" (elle tourne)
+// → "pick" (choisir une tuile de la couleur wc) → "sim" (les billes tombent) → "settle" (tout se pose) → tour suivant.
+// En ligne, seul l'hôte fait avancer les phases ; les invités suivent ses messages.
 function newGame(cfg){winKey=null;clearTimeout(WINT);stopFireworks();card.classList.remove("wincard","cin","cin2");card.style.opacity="";
   if(!RAPIER)return;
   SCR="jeu";dlgClose();homeOff();pgOff();SHARDS=[];
@@ -729,7 +781,7 @@ function spin(){
   },dur+150);
 }
 function removeTile(i,c){
-  if(netHost())NET.T.ev("rm",{i:i,c:c});
+  if(netHost())NET.T.ev("rm",{i:i,c:c,t:Math.round(performance.now())});
   var t=tiles[i][c];t.gone=true;world.removeCollider(t.c,false);sfxRemove();
   marbles.forEach(function(m){
     var q=P(m.b);
@@ -765,8 +817,8 @@ function settled(){
   var w=winner();if(w)end(w);else next();
 }
 // ---------- Le choix d'une case : l'aide arrive comme pour la roue ----------
-// Après 4 s sans rien toucher, le plateau s'assombrit doucement et les cases qu'on peut retirer restent éclairées, avec une lumière qui pulse ;
-// après 6 s, la main montre une seule case : celle que le bot aurait choisie.
+// Après 6 s sans rien toucher, le plateau s'assombrit doucement et les cases qu'on peut retirer restent éclairées, avec une lumière qui pulse ;
+// après 9 s, la main montre une seule case : celle que le bot aurait choisie.
 var PICK0=0,PKON=false,PKLV=0,PKHL=0,PKLT=0,PHINT=null,PKSK=null,PKHS=null;
 function botChoice(){ // la case que le bot choisirait (le même calcul que le bot)
   var me=players[turn],best=null,bs=-1e9;
@@ -916,7 +968,7 @@ function step(dt){
     else if(!m.arr)mx=Math.max(mx,speed(m.b));
   });
   na.sort(function(a,b){return b.q.y-a.q.y});
-  na.forEach(function(m){m.arr=true;m.at=arrSeq++;ch=true;m.c.setCollisionGroups(G_ARRIVEE);sfxArrive();if(netHost())NET.T.ev("arr",{mi:m.i,at:m.at})});
+  na.forEach(function(m){m.arr=true;m.at=arrSeq++;ch=true;m.c.setCollisionGroups(G_ARRIVEE);sfxArrive();if(netHost())NET.T.ev("arr",{mi:m.i,at:m.at,t:Math.round(last)})});
   if(ch)ui();
   if(phase==="sim"||phase==="settle"){
     simT+=dt;calm=mx<.3?calm+1:0;
@@ -928,6 +980,7 @@ function step(dt){
   }
 }
 var last=0,acc=0;
+// ==================== 6. LE BANDEAU, LE LOGO, LA VICTOIRE, LA ROUE QUI INVITE ====================
 // ---------- La bille du joueur actif (en haut à gauche) et celle du gagnant, dessinées en direct ----------
 // La bille roule au hasard sur place. Quand l'annonce du tour passe, deux anneaux de lumière partent de la bille ;
 // ensuite il reste seulement une lumière qui respire. Une fois la tuile retirée, la lumière s'éteint doucement
@@ -936,8 +989,9 @@ var BADGE={gelee:["#FFFFFF","#FFFFFF"],bois:["#FFE48A","#FFB300"],plastique:["#F
 var RM=false;try{RM=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
 var HSP={};
 function hudSprites(key,k){var id=skin+"|"+key+"|"+k.toFixed(2);return HSP[id]||(HSP[id]=marbleSprites(key,k))}
+var BCW=0; // change à chaque nouvelle mise en page : les tailles gardées par drawBadge sont alors relues
 function drawBadge(cv,key,t,light,on,ping){ // light : sur fond clair (fenêtre de victoire) ; on : la lumière est allumée ; ping : départ des anneaux
-  var cw=cv.clientWidth;if(!cw)return;
+  if(cv._bcw!==BCW||!cv._cw){cv._cw=cv.clientWidth;cv._bcw=BCW}var cw=cv._cw;if(!cw)return;
   var dpr=Math.min(3,window.devicePixelRatio||1),W=Math.round(cw*dpr);if(cv.width!==W){cv.width=W;cv.height=W}
   var x=cv.getContext("2d"),c=W/2,R=W/4.4,st=cv._bs||(cv._bs={ang:Math.random()*6.2832,vel:0,tgt:0,nx:0,lt:0,pp:null,lvl:0,ping:t}),
       dt=Math.min(.05,Math.max(0,(t-(st.lt||t))/1000)),i;st.lt=t;
@@ -951,8 +1005,7 @@ function drawBadge(cv,key,t,light,on,ping){ // light : sur fond clair (fenêtre 
   if(!RM&&on&&age>=0&&age<1300){x.save();x.shadowColor=gc;x.shadowBlur=R*.3; // les deux anneaux, seulement au début du tour
     [0,220].forEach(function(dl){var q2=(age-dl)/1000;if(q2<0||q2>1)return;x.beginPath();x.arc(0,0,R*(1.22+.75*q2),0,6.2832);x.lineWidth=Math.max(1.5,R*.16*(1-q2));x.strokeStyle=hexA(lc,(1-q2)*(1-q2));x.stroke()});x.restore()}
   var k=2*R/27,sp=hudSprites(key,k),S=30*k;
-  if(sp.rot){var th=st.ang%6.2832,stp=6.2832/sp.nr,fr;if(th<0)th+=6.2832;fr=Math.round(th/stp);x.save();x.rotate(th-fr*stp);x.drawImage(sp.get(fr%sp.nr),-S/2,-S/2,S,S);x.restore()}
-  else if(sp.orb){var S2=36*k,RL=11.2,sg=.5*Math.sqrt(dt/.0167)*1.7,p,d,w,z;x.drawImage(sp.dark,-S2/2,-S2/2,S2,S2);x.globalCompositeOperation="lighter";x.drawImage(sp.body,-S2/2,-S2/2,S2,S2);
+  if(sp.orb){var S2=36*k,RL=11.2,sg=.5*Math.sqrt(dt/.0167)*1.7,p,d,w,z;x.drawImage(sp.dark,-S2/2,-S2/2,S2,S2);x.globalCompositeOperation="lighter";x.drawImage(sp.body,-S2/2,-S2/2,S2,S2);
     if(!st.pp){st.pp=[];for(i=0;i<16;i++){var u=Math.random()*2-1,a=Math.random()*6.2832,q=Math.cbrt(Math.random())*RL,sn=Math.sqrt(1-u*u);st.pp.push({x:q*sn*Math.cos(a),y:q*sn*Math.sin(a),z:q*u})}}
     for(i=0;i<st.pp.length;i++){p=st.pp[i];if(sg>0&&!RM){p.x+=(Math.random()+Math.random()-1)*sg;p.y+=(Math.random()+Math.random()-1)*sg;p.z+=(Math.random()+Math.random()-1)*sg;d=Math.sqrt(p.x*p.x+p.y*p.y+p.z*p.z);if(d>RL){d=RL/d;p.x*=d;p.y*=d;p.z*=d}}
       w=(p.z+RL)/(2*RL);z=(2.2+w)*k;x.globalAlpha=.35+.5*w;x.drawImage(sp.grain,p.x*k-z/2,p.y*k-z/2,z,z)}
@@ -970,16 +1023,16 @@ var LOGO=["red","yellow","green","blue","red","yellow","green","blue"];
 function drawLogo(){
   var cv=document.getElementById("logo");if(!cv)return;var cw=cv.clientWidth;if(!cw)return;
   var dpr=Math.min(3,window.devicePixelRatio||1),H=Math.round(cw*.42),W2=Math.round(cw*dpr),H2=Math.round(H*dpr);cv.style.height=H+"px";if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2}
-  var x=cv.getContext("2d"),sk=skin,fam=SKINS[sk].font.replace(/^.*?px\s*/,""),fs=Math.round(Math.min(H*.7,cw/(sk==="papier"?4.4:4.1))),fnt=(sk==="gelee"?"600 ":"")+fs+"px "+fam;
+  var x=cv.getContext("2d"),sk=skin,fam=SKINS[sk].font.replace(/^.*?px\s*/,""),fs=Math.round(Math.min(H*.7,cw/4.1)),fnt=(sk==="gelee"?"600 ":"")+fs+"px "+fam;
   x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,H);x.font=fnt;x.textBaseline="alphabetic";
   if(sk==="plastique"){x.save();hTitle(x,cw/2,H*.8,H*.8/96,cw);x.restore();return} // le titre de l'accueil
-  var word=sk==="neon"?"BIZBILLE":"Bizbille",sp=sk==="papier"?fs*.05:sk==="gelee"?fs*.03:sk==="neon"?fs*.06:fs*.015,ws=[],tot=0,i,r=rng(31);
+  var word=sk==="neon"?"BIZBILLE":"Bizbille",sp=sk==="gelee"?fs*.03:sk==="neon"?fs*.06:fs*.015,ws=[],tot=0,i,r=rng(31);
   if(sk==="neon"){fnt="800 "+fs+"px "+fam;x.font=fnt}
   for(i=0;i<8;i++){ws.push(x.measureText(word[i]).width);tot+=ws[i]+(i?sp:0)}
   if(tot>cw*.9){var kf=cw*.9/tot;fs*=kf;sp*=kf;fnt=fnt.replace(/[\d.]+px/,fs+"px");x.font=fnt;tot=0;for(i=0;i<8;i++){ws[i]=x.measureText(word[i]).width;tot+=ws[i]+(i?sp:0)}}
   var px=(cw-tot)/2,base=Math.round(H*.8),L=[];
-  for(i=0;i<8;i++){L.push({ch:word[i],x:px,w:ws[i],k:LOGO[i],rot:sk==="papier"?(r()-.5)*.2:0,dy:sk==="papier"?(r()-.5)*fs*.07:0});px+=ws[i]+sp}
-  // les lettres sont faites à part, pour que la matière (gelée, grain, papier) reste dans les lettres
+  for(i=0;i<8;i++){L.push({ch:word[i],x:px,w:ws[i],k:LOGO[i],rot:0,dy:0});px+=ws[i]+sp}
+  // les lettres sont faites à part, pour que la matière (gelée, grain du bois…) reste dans les lettres
   var o=document.createElement("canvas");o.width=W2;o.height=H2;var g=o.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.font=fnt;g.textBaseline="alphabetic";g.lineJoin="round";g.lineCap="round";
   var each=function(fn){L.forEach(function(l,j){g.save();g.translate(l.x+l.w/2,base+l.dy);g.rotate(l.rot);fn(l,-l.w/2,j);g.restore()})};
   var pal=SKINS[sk].pal;
@@ -1022,30 +1075,22 @@ function drawLogo(){
     for(i=0;i<14;i++){var gy2=pt+phh*i/13,ph3=r()*6;g.beginPath();for(var gx2=0;gx2<=cw;gx2+=6){var y2=gy2+Math.sin(gx2*.04+ph3)*2;gx2===0?g.moveTo(gx2,y2):g.lineTo(gx2,y2)}g.lineWidth=.8;g.strokeStyle="rgba(60,30,10,.14)";g.stroke()}
     var hl=g.createLinearGradient(0,base-fs*.78,0,base-fs*.35);hl.addColorStop(0,"rgba(255,255,255,.3)");hl.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=hl;g.fillRect(0,0,cw,H);
     g.globalCompositeOperation="source-over";
-  }else if(sk==="papier"){ // des lettres découpées dans du papier de bricolage, un peu de travers, collées avec du ruban
-    each(function(l,ox){g.fillStyle=pal[l.k];g.fillText(l.ch,ox,0)});
-    g.globalCompositeOperation="source-atop";
-    var fc=NZ["cp71"]||fiberCanvas("cp71",["#FFFFFF","#FFFFFF","#000000"],300,72,{a0:.1,a1:.29,L0:1,L1:3.4,w0:.45,w1:1});var pat=g.createPattern(fc,"repeat");try{pat.setTransform(new DOMMatrix([.6,0,0,.6,0,0]))}catch(e){}
-    g.fillStyle=pat;g.fillRect(0,0,cw,H);mottle(g,57,.12,function(){g.beginPath();g.rect(0,0,cw,H)},{x0:0,y0:0,x1:cw,y1:H});
-    g.globalCompositeOperation="source-over";
   }else{ // futuriste : des lettres en peinture fluo sous lumière noire (une couleur par lettre)
     each(function(l,ox){var c=pal[l.k];g.shadowColor=c;g.shadowBlur=fs*.3;g.fillStyle=c;g.fillText(l.ch,ox,0);g.shadowBlur=fs*.1;g.fillText(l.ch,ox,0);g.shadowBlur=0;
       var lg=g.createLinearGradient(0,-fs*.75,0,0);lg.addColorStop(0,rgbHex(mix(c,"#FFFFFF",.5)));lg.addColorStop(.55,c);lg.addColorStop(1,rgbHex(mix(c,"#000000",.1)));g.fillStyle=lg;g.fillText(l.ch,ox,0)});
   }
   x.save();
   if(sk==="bois"){x.shadowColor="rgba(60,35,10,.5)";x.shadowBlur=2;x.shadowOffsetX=1;x.shadowOffsetY=2}
-  else if(sk==="papier"){x.shadowColor="rgba(30,28,26,.42)";x.shadowBlur=3;x.shadowOffsetX=1.5;x.shadowOffsetY=3}
   x.drawImage(o,0,0,cw,H);x.restore();
   if(sk==="neon"){var ly=base+fs*.17,lx0=L[0].x-fs*.12,lx1=L[7].x+L[7].w+fs*.12;x.save();x.lineCap="butt"; // un rayon laser sous le nom
     x.shadowColor="#FF2BD6";x.shadowBlur=10;x.strokeStyle="rgba(255,43,214,.6)";x.lineWidth=3;x.beginPath();x.moveTo(lx0,ly);x.lineTo(lx1,ly);x.stroke();
     x.shadowBlur=3;x.strokeStyle="#FF2BD6";x.lineWidth=1.4;x.stroke();x.shadowBlur=0;x.strokeStyle="#FFFFFF";x.lineWidth=.6;x.stroke();
     [lx0,lx1].forEach(function(px2){var rg=x.createRadialGradient(px2,ly,0,px2,ly,8);rg.addColorStop(0,"#FFFFFF");rg.addColorStop(.3,"rgba(255,43,214,.9)");rg.addColorStop(1,"rgba(255,43,214,0)");x.fillStyle=rg;x.fillRect(px2-8,ly-8,16,16)});x.restore()}
-  if(sk==="papier"){[[L[0].x-fs*.12,base-fs*.72,-.5,"rgba(140,205,190,.78)"],[L[7].x+L[7].w*.6,base-fs*.6,.45,"rgba(240,160,180,.78)"]].forEach(function(t2){x.save();x.translate(t2[0],t2[1]);x.rotate(t2[2]);x.fillStyle=t2[3];x.fillRect(-fs*.26,-fs*.09,fs*.52,fs*.18);x.restore()})} // deux bouts de ruban adhésif
 }
 function logoFont(){try{if(document.fonts&&document.fonts.load)Promise.all([document.fonts.load(SKINS[skin].font.replace(/\d+px/,"64px")),skin==="neon"?document.fonts.load("800 64px 'Exo 2'"):0]).then(drawLogo,function(){})}catch(e){}}
 // ---------- La victoire : un grand feu d'artifice façon jeu vidéo, qui part des billes du gagnant ----------
 // Des salves de fusées partent des billes gagnantes (zones d'arrivée) et éclatent en pièces bien nettes faites dans la matière
-// de l'apparence (gelée, bois peint, papier découpé, néon). Plusieurs sortes de gerbes : classique, double, en étoile, en spirale,
+// de l'apparence (plastique, gelée, bois peint, Black light). Plusieurs sortes de gerbes : classique, double, en étoile, en spirale,
 // à relais (chaque étoile éclate à son tour) et géante. Une pluie dorée, puis un bouquet final. La fenêtre arrive après la
 // première salve. Environ 7 secondes ; rien ne touche au jeu.
 var FW=null,FWK=48/33;
@@ -1065,8 +1110,7 @@ function fwStar(x,R,r,n,jr){x.beginPath();for(var j=0;j<2*n;j++){var a=j*Math.PI
 function fwTwinkle(x,R){x.beginPath();for(var j=0;j<4;j++){var a=-Math.PI/2+j*Math.PI/2,b=a+Math.PI/2,m=a+Math.PI/4;if(!j)x.moveTo(Math.cos(a)*R,Math.sin(a)*R);x.quadraticCurveTo(Math.cos(m)*R*.14,Math.sin(m)*R*.14,Math.cos(b)*R,Math.sin(b)*R)}x.closePath()}
 function fwPiece(kind,m){ // une pièce du feu d'artifice dans la matière de l'apparence ; m : {c:couleur, g:gelée, glow:lueur}
   var S=96,R=33,s=document.createElement("canvas");s.width=s.height=S;var x=s.getContext("2d"),sk=skin;x.translate(S/2,S/2);x.lineJoin="round";x.lineCap="round";
-  var jr=sk==="papier"?rng(kind.length*31+m.c.charCodeAt(1)*7+m.c.charCodeAt(3)):null;
-  var path=function(){if(kind==="dot"){x.beginPath();x.arc(0,0,R*.7,0,6.2832)}else if(kind==="tw")fwTwinkle(x,R);else fwStar(x,R,R*(kind==="flash"?.42:.5),kind==="flash"?8:5,jr)};
+  var path=function(){if(kind==="dot"){x.beginPath();x.arc(0,0,R*.7,0,6.2832)}else if(kind==="tw")fwTwinkle(x,R);else fwStar(x,R,R*(kind==="flash"?.42:.5),kind==="flash"?8:5)};
   if(sk==="neon"){ // futuriste : une forme de lumière pleine, peinture fluo qui rayonne, cœur blanc
     x.shadowColor=m.glow||m.c;x.shadowBlur=13;path();var fg=x.createRadialGradient(0,0,0,0,0,R);fg.addColorStop(0,"#FFFFFF");fg.addColorStop(.3,rgbHex(mix(m.c,"#FFFFFF",.45)));fg.addColorStop(.72,m.c);fg.addColorStop(1,m.c);x.fillStyle=fg;x.fill();x.fill();
   }else if(sk==="gelee"){ // un bonbon de gelée : bords arrondis, la lumière traverse, reflet net, ombre teintée
@@ -1184,8 +1228,8 @@ function fwStep(now){
 }
 function stopFireworks(){if(FW){cancelAnimationFrame(FW.raf);FW.fc.width=FW.fc.height=0;FW=null}}
 // ---------- La roue invite à la toucher ----------
-// Quand c'est à un humain de tourner la roue et que rien ne se passe pendant 4 s, le plateau s'assombrit doucement autour d'elle,
-// la roue devient plus lumineuse et une lumière pulse tout autour (dans la teinte de l'apparence). Après 6 s, une main vient la toucher.
+// Quand c'est à un humain de tourner la roue et que rien ne se passe pendant 6 s, le plateau s'assombrit doucement autour d'elle,
+// la roue devient plus lumineuse et une lumière pulse tout autour (dans la teinte de l'apparence). Après 9 s, une main vient la toucher.
 var PRET0=0,WDIM=0,PDIM=0,WFX={lvl:0,hand:0,last:0,sk:null,hs:null,drawn:false};
 function wfxHandSprite(sk){ // une main qui montre du doigt, dessinée dans le style de l'apparence (le bout du doigt est en haut)
   var d=Math.min(3,window.devicePixelRatio||1),K2=d*.78,W=Math.ceil(68*K2),H=Math.ceil(96*K2);
@@ -1233,6 +1277,7 @@ var WINT=0,winLose=false;
 // qui perd ? sur un seul téléphone, les humains se le partagent : un bot est toujours un adversaire du téléphone.
 // (en ligne, plus tard : le téléphone perdra dès que le gagnant n'est pas son joueur)
 function phoneLoses(w){return NET&&NET.on?w!==NET.me:roles[w]==="bot"} // en ligne : on perd dès que le gagnant n'est pas le joueur de ce téléphone
+// ==================== 7. EN LIGNE ====================
 // ---------- Le mode en ligne ----------
 // Un téléphone crée la partie (l'hôte) : c'est lui qui fait tourner la physique, les bots et le hasard, exactement comme une
 // partie normale. Les autres rejoignent avec un code : ils reçoivent la position des billes et les événements (tours, roue,
@@ -1246,7 +1291,6 @@ function netId(){var v="";try{v=localStorage.getItem("bizbille-id")||""}catch(e)
 function mine(k){return !NET||!NET.on||NET.me===k} // ce joueur se joue-t-il sur ce téléphone ?
 function netInClaude(){return /(^|\.)(claudeusercontent\.com|claude\.ai|claude\.site)$/.test(location.hostname)} // dans la page de Claude, les connexions vers Firebase sont bloquées
 function netOK(){if(window.BZ_FB_CONFIG&&!FB_CONFIG)FB_CONFIG=window.BZ_FB_CONFIG;return window.BZ_NET==="local"||!!FB_CONFIG&&!netInClaude()}
-function netLive(){return !!(NET&&NET.on&&NET.live)}
 function netHost(){return !!(NET&&NET.on&&NET.host&&NET.live)}
 function loadScript(src){return new Promise(function(ok,ko){var s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 function inTime(p,ms){return new Promise(function(ok,ko){var t=setTimeout(function(){ko(new Error("délai"))},ms);p.then(function(v){clearTimeout(t);ok(v)},function(e){clearTimeout(t);ko(e)})})} // sans internet, Firebase réessaie sans fin : on abandonne après un moment
@@ -1307,7 +1351,7 @@ function netOpen(asHost,code){
   if(!ONM&&String(NM.red||"").trim())ONM=String(NM.red).trim(); // le nom déjà écrit pour le joueur 1, si rien d'autre
   var T=netTransport(),id=netId(),nm=(ONM||"").trim();
   NET={on:true,host:asHost,code:code,id:id,me:null,seats:{red:null,yellow:null,green:null,blue:null},names:{},T:T,live:false,ok:asHost,
-       nonce:Math.random().toString(36).slice(2,9),buf:[],offs:[],off:null,hits:[],lastSent:0,lastPh:"",members:{},sawHost:asHost,saved:JSON.parse(JSON.stringify(roles)),
+       nonce:Math.random().toString(36).slice(2,9),buf:[],offs:[],off:null,clk:null,evq:[],delT:150,hid:null,hits:[],lastSent:0,lastPh:"",members:{},sawHost:asHost,saved:JSON.parse(JSON.stringify(roles)),
        cd:null,cdOn:false,cdT0:0,cdSig:"",pend:false,pendT:0,tick:null,nmT:null};
   if(asHost){NET.me="red";NET.seats.red={t:"h",id:id,n:nm,r:false}}
   return T.open(code,{id:id,n:nm,h:asHost},{ev:netEv,st:netSt,mem:netMem}).then(function(){
@@ -1353,6 +1397,16 @@ function netHit(bh,mh,rv){var m=mByCol[mh];if(!m)return;var bi=bumpOf[bh];
   if(kinds[bh]==="tile")for(var i=0;i<NF;i++)for(var c=0;c<NC;c++){var t=tiles[i][c];if(t.c&&!t.gone&&t.c.handle===bh){netRec(["t",i,c,+rv.toFixed(2)]);return}}}
 
 // --- ce qui arrive par le facteur ---
+// Les messages passent par rooms/CODE/e (une liste où chacun ajoute) ; chacun = {f : qui l'envoie, k : la sorte, d : le contenu en JSON}.
+//   invité → hôte   : join (je veux entrer : nom, version du jeu, nonce), lob (mon nom, « Prêt »),
+//                     act (un coup : spin = tourner la roue, pick = retirer la tuile i,c ; re = je veux rejouer)
+//   hôte → invités  : welcome / nope (la réponse à join), seat (les places du salon), start (la partie commence),
+//                     turn, ph (phase, tour, couleur), spin (la roue tourne), pass (tour passé), rm (tuile retirée),
+//                     arr (bille arrivée), left (un joueur est parti, un bot le remplace), end (la fin),
+//                     re / rs (la revanche), stop (tout le monde retourne au salon d'attente), close (le salon ferme)
+// Les « photos » des billes passent à part, dans rooms/CODE/s (remplacée à chaque envoi) ; les présents sont dans rooms/CODE/m.
+// L'hôte vérifie tout ce qu'il reçoit (c'est bien le tour de ce joueur, la tuile est permise…) : un invité ne peut pas tricher,
+// et un invité n'écoute que l'hôte (NET.hid, appris dans le message welcome).
 function netEv(from,k,d){
   if(!NET||!NET.on||from===NET.id)return; // nos propres messages nous reviennent : on les ignore
   if(NET.host){
@@ -1361,24 +1415,26 @@ function netEv(from,k,d){
     else if(k==="lob")hostLob(from,d||{});
     return;
   }
-  if(k==="welcome"){if(d&&d.id===NET.id&&d.nonce===NET.nonce){NET.ok=true;NET.me=d.me;NET.seats=d.seats;netCd(!!d.cd);lobbyCard()}return}
+  if(k==="welcome"){if(d&&d.id===NET.id&&d.nonce===NET.nonce){NET.hid=from;NET.ok=true;NET.me=d.me;NET.seats=d.seats;netCd(!!d.cd);lobbyCard()}return}
   if(k==="nope"){if(d&&d.id===NET.id&&d.nonce===NET.nonce){netBack(d.why||"Impossible de rejoindre cette partie.");updCheck(true)}return}
   if(!NET.ok)return; // ce qui s'est passé avant notre arrivée ne nous concerne pas
-  if(k==="seat"){NET.seats=d.seats;netCd(!!d.cd);NET.pend=false;if(!NET.live)lobbyCard();return}
+  if(NET.hid&&from!==NET.hid)return; // seuls les messages de l'hôte comptent : un autre joueur ne peut pas se faire passer pour lui
+  if(!d||typeof d!=="object")d={};
+  if(k==="seat"){if(d.seats&&typeof d.seats==="object")NET.seats=d.seats;netCd(!!d.cd);NET.pend=false;if(!NET.live)lobbyCard();return}
   if(k==="start"){netClientStart(d);return}
   if(k==="close"){netGone("L’hôte a fermé le salon.");return}
   if(k==="stop"){netToLobby();return}
   if(k==="re"){NET.re=(d&&d.st)||{};NET.reEnd=d&&d.cd?performance.now()+d.cd:0;reView();return}
   if(k==="rs"){if(((d&&d.keep)||[]).indexOf(NET.id)<0)netGone("La partie a recommencé sans toi.");else NET.re=null;return}
   if(!NET.live||!tiles)return;
-  if(k==="turn"){turn=d.turn;layoutWheel();phase="turn";ui();netTurnFx()}
+  if(k==="turn"){netEvq();turn=d.turn;layoutWheel();phase="turn";ui();netTurnFx()}
   else if(k==="ph"){turn=d.turn;wc=d.wc;phase=d.phase;ui()}
   else if(k==="spin"){phase="wheel";wc=d.wc;rot=d.rot;wheel.style.transition="transform "+d.dur+"ms cubic-bezier(.15,.7,.2,1)";wheel.style.transform="rotate("+rot+"deg)";ui();sfxTicks(d.add,d.dur)}
   else if(k==="pass"){txt.textContent="Aucune tuile "+C[wc].n+" : tour passé"}
-  else if(k==="rm"){var t=tiles[d.i]&&tiles[d.i][d.c];if(t&&!t.gone){t.gone=true;try{world.removeCollider(t.c,false)}catch(e){}sfxRemove()}phase="sim";ui()}
-  else if(k==="arr"){var m=marbles[d.mi];if(m&&!m.arr){m.arr=true;m.at=d.at;sfxArrive();ui()}}
+  else if(k==="rm"){if(netLate(d)&&players[turn]!==NET.me)NET.evq.push({t:d.t,k:k,d:d});else netEvApply(k,d)} // la tuile qu'on vient de choisir disparaît tout de suite
+  else if(k==="arr"){if(netLate(d))NET.evq.push({t:d.t,k:k,d:d});else netEvApply(k,d)}
   else if(k==="left"){roles[d.k]="bot";ui()}
-  else if(k==="end"){lastTie=!!d.tie;end(d.w)}
+  else if(k==="end"){netEvq();lastTie=!!d.tie;end(d.w)}
 }
 function netTurnFx(){ // l'annonce du tour, comme sur le téléphone de l'hôte
   var p=players[turn];bn.style.setProperty("--tc",col(p));$("#bm").style.backgroundImage="url("+BM[p]+")";$("#bt").textContent="Tour "+deN(pname(p));
@@ -1405,8 +1461,8 @@ function hostAct(from,d){
   else if(d.a==="pick"&&phase==="pick"){var t=tiles[d.i]&&tiles[d.i][d.c];if(t&&!t.gone&&t.col===wc)removeTile(d.i,d.c)}
 }
 function hostStart(){
-  var n=K.filter(function(k){return NET.seats[k]}).length,e=$("#oerr");
-  if(n<2){if(e)e.textContent="Il faut au moins 2 joueurs : ajoute un bot ou attends quelqu’un.";return}
+  var n=K.filter(function(k){return NET.seats[k]&&NET.seats[k].t==="h"}).length,e=$("#oerr");
+  if(n<2){if(e)e.textContent="Il faut au moins 2 joueurs pour commencer (les bots ne comptent pas).";return}
   if(!RAPIER)return;
   NET.names={};K.forEach(function(k,i){var s=NET.seats[k];roles[k]=!s?"off":s.t==="b"?"bot":"human";if(s)NET.names[k]=s.t==="b"?"Bot "+(i+1):(s.n||"Joueur "+(i+1))});
   NET.live=true;NET.lastPh="";newGame();
@@ -1415,7 +1471,7 @@ function netClientStart(d){
   if(!RAPIER){NET.pending=d;return}
   if(d.roles&&NET.me&&d.roles[NET.me]!=="human"){netGone("La partie a recommencé sans toi.");return}
   NET.re=null;NET.reEnd=0;
-  roles=d.roles;NET.names=d.names||{};NET.live=true;NET.buf=[];NET.offs=[];NET.off=null;NET.pending=null;
+  roles=d.roles;NET.names=d.names||{};NET.live=true;NET.buf=[];NET.offs=[];NET.off=null;NET.clk=null;NET.evq=[];NET.delT=150;NET.pending=null;
   newGame(d);
 }
 function netMem(ms){
@@ -1430,36 +1486,77 @@ function netMem(ms){
     if(here)NET.sawHost=true;else if(NET.sawHost)netGone("L’hôte a quitté le salon.")}
 }
 // --- les positions des billes : l'hôte les envoie, les autres les rejouent avec un léger retard, en douceur ---
+// L'hôte calcule seul la physique. À chaque image, s'il est temps, il envoie aux invités une « photo » de la partie :
+// t = son horloge (ms), m = [x×10, y×10, angle×1000] de chaque bille, f = angle×1000 de chaque trappe,
+// h = les chocs depuis la dernière photo (pour les éclats et les sons), v = 1 si quelque chose bouge.
+var NET_SEND_MOVE=45,NET_SEND_IDLE=500; // ms entre deux photos : en mouvement (≈ 20 par seconde, assez pour voir les rebonds), au repos
 function netFrame(t){
   if(!netHost()||!marbles)return;
   var moving=phase==="sim"||phase==="settle"||marbles.some(function(m){return speed(m.b)>.01}); // même les billes qui roulent encore dans les arrivées
-  if(t-NET.lastSent<(moving?100:500))return;NET.lastSent=t;
+  if(t-NET.lastSent<(moving?NET_SEND_MOVE:NET_SEND_IDLE))return;NET.lastSent=t;
   var mm=[],ff=[];marbles.forEach(function(m){var q=P(m.b);mm.push(Math.round(q.x*10),Math.round(q.y*10),Math.round(m.b.rotation()*1000))});
   flaps.forEach(function(f){ff.push(Math.round(f.b.rotation()*1000))});
-  NET.T.st({t:Math.round(t),m:mm,f:ff,h:NET.hits});NET.hits=[];
+  NET.T.st({t:Math.round(t),m:mm,f:ff,h:NET.hits,v:moving?1:0});NET.hits=[];
 }
-function netSt(d){
-  if(!NET||NET.host||!NET.live||!d||!d.m)return;
-  var now=performance.now();NET.offs.push(now-d.t);if(NET.offs.length>40)NET.offs.shift();NET.off=Math.min.apply(null,NET.offs);
-  if(NET.buf.length&&d.t<=NET.buf[NET.buf.length-1].t)return;
-  NET.buf.push({t:d.t,m:d.m,f:d.f||[],h:d.h||[],done:false});if(NET.buf.length>40)NET.buf.shift();
+// Chez un invité, les photos arrivent avec un délai qui varie (Wi-Fi, données mobiles…). Pour que les billes glissent
+// sans à-coups, l'invité montre la partie avec un petit retard (NET.delT) : il a ainsi presque toujours déjà reçu la photo
+// suivante et passe en douceur de l'une à l'autre. Ce retard s'ajuste tout seul : il suit l'irrégularité du réseau
+// mesurée sur les dernières photos. L'horloge d'affichage (NET.clk, en temps de l'hôte) avance au rythme réel,
+// jusqu'à 15 % plus vite ou plus lentement pour suivre ce retard : elle ne saute jamais, les billes non plus.
+var NET_DEL_MIN=90,NET_DEL_MAX=600,NET_EXTRA=120; // retard minimum et maximum (ms) ; prolongement permis quand une photo tarde
+function netSt(d){ // une photo reçue de l'hôte
+  if(!NET||NET.host||!NET.live||!d||typeof d.t!=="number"||!isFinite(d.t)||!Array.isArray(d.m))return; // message mal formé : ignoré
+  var now=performance.now(),L=NET.offs,i,mn=Infinity;
+  L.push(now-d.t);if(L.length>80)L.shift();
+  for(i=0;i<L.length;i++)if(L[i]<mn)mn=L[i];
+  NET.off=mn; // l'écart entre les horloges des deux téléphones + le trajet le plus rapide observé
+  var J=L.map(function(x){return x-mn}).sort(function(a,b){return a-b}),j95=J[Math.floor(.95*(J.length-1))];
+  NET.delT=Math.max(NET_DEL_MIN,Math.min(NET_DEL_MAX,j95+80)); // le retard voulu : irrégularité du réseau + écart entre deux photos + marge
+  var B=NET.buf;if(B.length&&d.t<=B[B.length-1].t)return; // en double ou arrivée dans le désordre
+  B.push({t:d.t,m:d.m,f:Array.isArray(d.f)?d.f:[],h:Array.isArray(d.h)?d.h:[],v:!!d.v,done:false});
+  while(B.length>2&&NET.clk!=null&&B[1].t<NET.clk-3000)B.shift(); // quelques secondes d'historique suffisent
+  if(B.length>300)B.shift();
 }
-function netApply(){
+function netApply(){ // à chaque image : place les billes et les trappes à l'instant NET.clk
   if(!NET||NET.host||!NET.live||!marbles||!NET.buf.length||NET.off==null)return;
-  var rt=performance.now()-NET.off-160,B=NET.buf,a=null,b=null,i;
-  for(i=0;i<B.length;i++){if(B[i].t<=rt)a=B[i];else{b=B[i];break}}
-  for(i=0;i<B.length;i++){var fr=B[i];if(!fr.done&&fr.t<=rt){fr.done=true;netHits(fr.h)}}
-  if(!a){a=B[0];b=null}
-  var u=b?Math.max(0,Math.min(1,(rt-a.t)/Math.max(1,b.t-a.t))):0,span=b?Math.max(1,b.t-a.t):1;
-  marbles.forEach(function(m,j){var k=j*3;if(a.m[k]==null)return;
-    var x=a.m[k]/10,y=a.m[k+1]/10,r=a.m[k+2]/1000,vx=0,vy=0;
-    if(b&&b.m[k]!=null){var x2=b.m[k]/10,y2=b.m[k+1]/10,dr=b.m[k+2]/1000-r;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;
-      vx=(x2-x)/span*1000;vy=(y2-y)/span*1000;x+=(x2-x)*u;y+=(y2-y)*u;r+=dr*u}
-    m.b.setTranslation({x:x/S,y:y/S},false);m.b.setRotation(r,false);m.b.setLinvel({x:vx/S,y:vy/S},false);m.pv=m.b.linvel()});
-  flaps.forEach(function(f,j){if(a.f[j]==null)return;var r=a.f[j]/1000;if(b&&b.f[j]!=null)r+=(b.f[j]/1000-r)*u;f.b.setRotation(r,false)});
+  var now=performance.now(),B=NET.buf,tgt=now-NET.off-NET.delT,lastF=B[B.length-1],i;
+  if(NET.clk==null||Math.abs(tgt-NET.clk)>1500)NET.clk=tgt; // au départ, ou après une longue pause (appli en arrière-plan) : on se cale d'un coup
+  else{var e=tgt-NET.clk;NET.clk+=Math.min(100,now-NET.cnow)*(1+Math.max(-.15,Math.min(.15,e/400)))} // sinon on rattrape le retard voulu en douceur
+  NET.cnow=now;
+  if(lastF.v&&NET.clk>lastF.t+NET_EXTRA)NET.clk=lastF.t+NET_EXTRA; // ça bouge et la photo suivante tarde : on ne devine pas plus de 120 ms
+  var rt=NET.clk,a=null,b=null,pa=null;
+  for(i=0;i<B.length;i++){if(B[i].t<=rt){pa=a;a=B[i]}else{b=B[i];break}}
+  for(i=0;i<B.length&&B[i].t<=rt;i++)if(!B[i].done){B[i].done=true;netHits(B[i].h)} // les chocs (éclats, sons) au moment où on les voit
+  netEvq(rt); // les tuiles retirées et les arrivées aussi
+  if(!a){a=B[0];b=null;pa=null}
+  // i : entre deux photos (le cas normal) ; x : la photo suivante tarde, on prolonge le mouvement ; h : on tient la position
+  var mode=b?"i":(a.v&&pa?"x":"h"),u=0,span=1,ex=0,o=null;
+  if(mode==="i"){o=b;span=Math.max(1,b.t-a.t);u=Math.max(0,Math.min(1,(rt-a.t)/span))}
+  else if(mode==="x"){o=pa;span=Math.max(1,a.t-pa.t);ex=Math.min(NET_EXTRA,Math.max(0,rt-a.t))/span}
+  var dt=Math.min(100,now-(NET.anow||now)),keep=Math.exp(-dt/70);NET.anow=now;
+  marbles.forEach(function(m,j){var k=j*3,x=+a.m[k],y=+a.m[k+1],r=+a.m[k+2],vx=0,vy=0;if(!isFinite(x)||!isFinite(y)||!isFinite(r))return;
+    x/=10;y/=10;r/=1000;
+    if(o){var x2=+o.m[k]/10,y2=+o.m[k+1]/10,r2=+o.m[k+2]/1000;
+      if(isFinite(x2)&&isFinite(y2)&&isFinite(r2)){var dr=o===b?r2-r:r-r2;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;
+        if(o===b){vx=(x2-x)/span*1000;vy=(y2-y)/span*1000;x+=(x2-x)*u;y+=(y2-y)*u;r+=dr*u}
+        else{vx=(x-x2)/span*1000;vy=(y-y2)/span*1000;x+=(x-x2)*ex;y+=(y-y2)*ex;r+=dr*ex}}}
+    // après un prolongement ou une attente, la bille rejoint sa vraie place en douceur (70 ms) au lieu de sauter
+    if(m.nm&&m.nm!=="i"&&mode==="i"){var dx0=m.nx-x,dy0=m.ny-y;if(dx0*dx0+dy0*dy0<1600){m.ex=dx0;m.ey=dy0}}
+    m.ex=(m.ex||0)*keep;m.ey=(m.ey||0)*keep;if(Math.abs(m.ex)<.05)m.ex=0;if(Math.abs(m.ey)<.05)m.ey=0;
+    var px=x+m.ex,py=y+m.ey;m.nm=mode;m.nx=px;m.ny=py;
+    m.b.setTranslation({x:px/S,y:py/S},false);m.b.setRotation(r,false);m.b.setLinvel({x:vx/S,y:vy/S},false);m.pv=m.b.linvel()});
+  flaps.forEach(function(f,j){var r=+a.f[j];if(!isFinite(r))return;r/=1000;if(mode==="i"&&isFinite(+b.f[j]))r+=(b.f[j]/1000-r)*u;f.b.setRotation(r,false)});
+}
+// Les événements qui se voient sur le plateau (tuile retirée, bille arrivée) portent l'heure de l'hôte : chez l'invité,
+// ils attendent dans NET.evq que l'horloge d'affichage arrive à cette heure, pour tomber pile avec le mouvement des billes.
+function netLate(d){return !!(d&&typeof d.t==="number"&&NET.clk!=null)}
+function netEvq(rt){var Q=NET.evq;while(Q&&Q.length&&(rt==null||Q[0].t<=rt)){var e=Q.shift();netEvApply(e.k,e.d)}} // sans rt : tout, tout de suite
+function netEvApply(k,d){
+  if(k==="rm"){var t=tiles[d.i]&&tiles[d.i][d.c];if(t&&!t.gone){t.gone=true;try{world.removeCollider(t.c,false)}catch(e){}sfxRemove()}if(phase==="pick")phase="sim";ui()}
+  else if(k==="arr"){var m=marbles[d.mi];if(m&&!m.arr){m.arr=true;m.at=d.at;sfxArrive();ui()}}
 }
 function netHits(h){ // les chocs : éclats des pentagones, gelée qui tremble, sons
-  (h||[]).forEach(function(e){
+  (Array.isArray(h)?h:[]).forEach(function(e){if(!Array.isArray(e))return;
     if(e[0]==="b")flashAt(e[1],marbles[e[2]],e[3]);
     else if(e[0]==="t"){var t=tiles[e[1]]&&tiles[e[1]][e[2]];if(t&&!t.gone)t._wb={t:last,s:Math.min(1,.5+e[3]/5)}}
     else if(e[0]==="q"){if(skin==="gelee"&&marbles[e[1]])squishM(marbles[e[1]].c.handle,e[2])}
@@ -1509,7 +1606,6 @@ function lobbyStat(){ // la phrase d'état et le bouton « Prêt »
   if(st.textContent!==txt)st.textContent=txt;
   var lb=mine?"Prêt ✓":"Prêt";if(bt.textContent!==lb)bt.textContent=lb;bt.classList.toggle("on",mine);bt.disabled=!!NET.pend;
 }
-function onlinePause(){pauseCard()}
 function obusy(on){["#ocreate","#ojoin"].forEach(function(s){var b=$(s);if(b)b.disabled=on})} // pendant la connexion, un seul essai à la fois
 function onlineCreate(){
   if($("#ocreate")&&$("#ocreate").disabled)return;obusy(true);
@@ -1533,8 +1629,12 @@ function onlineJoin(){
     if(SCR!=="online"){obusy(false);return}return inTime(netOpen(false,code),12000).then(function(){var n=NET;setTimeout(function(){if(NET===n&&NET&&!NET.ok)netBack("La partie ne répond pas. Vérifie le code.")},9000)});
   }).catch(function(){if(e)e.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)});
 }
-var GAME_VERSION="1.1.1",CHANGELOG=[{"v": "1.1.1", "notes": ["Avant de quitter, le jeu demande toujours si tu veux vraiment quitter ; si l’hôte quitte le salon, le groupe est dissous", "En ligne : il faut au moins 2 joueurs pour commencer (les bots ne comptent pas)", "Plastique : un impact remplace l’étoile quand une bille frappe un bumper", "Android : pour que l’écran ne tourne plus, installe la nouvelle appli"]}, {"v": "1.1.0", "notes": ["Nouvel accueil : « En local » ou « En ligne »", "Nouvelle apparence « Plastique » (celle de départ) et « Black light » : lumière noire, lasers et photons", "Le pinceau en haut à droite change l’apparence à tout moment, même pendant une partie", "Menu ≡ : Reprendre ou Quitter ; l’hôte peut arrêter la partie pour tout le monde", "En ligne : « Rejoindre avec un code », et la revanche : chacun choisit Rejouer, la partie repart après 10 secondes", "Les cases se cassent en morceaux quand on les choisit", "Plus de temps avant l’aide : l’écran s’assombrit après 6 secondes, le doigt arrive après 9 secondes", "Le jeu reste à la verticale et l’écran ne se met plus en veille", "Le bouton retour d’Android ramène à la page d’avant (avec la nouvelle appli)"]}, {"v": "1.0.0", "notes": ["Première version installable sur téléphone", "Jeu en ligne : code de partie et bouton « Prêt »", "Mises à jour automatiques du jeu"]}]; // la version du jeu et ses notes (la plus récente en premier)
+var GAME_VERSION="1.1.2",CHANGELOG=[{"v": "1.1.2", "notes": ["Jeu en ligne plus fluide : les billes ne figent plus et ne sautent plus quand le réseau est irrégulier", "En ligne, la tuile retirée disparaît pile au moment où les billes se mettent à tomber", "Démarrage un peu plus rapide et ménage dans le code", "Sécurité : un joueur ne peut plus se faire passer pour l’hôte de la partie"]}, {"v": "1.1.1", "notes": ["Avant de quitter, le jeu demande toujours si tu veux vraiment quitter ; si l’hôte quitte le salon, le groupe est dissous", "En ligne : il faut au moins 2 joueurs pour commencer (les bots ne comptent pas)", "Plastique : un impact remplace l’étoile quand une bille frappe un bumper", "Android : pour que l’écran ne tourne plus, installe la nouvelle appli"]}, {"v": "1.1.0", "notes": ["Nouvel accueil : « En local » ou « En ligne »", "Nouvelle apparence « Plastique » (celle de départ) et « Black light » : lumière noire, lasers et photons", "Le pinceau en haut à droite change l’apparence à tout moment, même pendant une partie", "Menu ≡ : Reprendre ou Quitter ; l’hôte peut arrêter la partie pour tout le monde", "En ligne : « Rejoindre avec un code », et la revanche : chacun choisit Rejouer, la partie repart après 10 secondes", "Les cases se cassent en morceaux quand on les choisit", "Plus de temps avant l’aide : l’écran s’assombrit après 6 secondes, le doigt arrive après 9 secondes", "Le jeu reste à la verticale et l’écran ne se met plus en veille", "Le bouton retour d’Android ramène à la page d’avant (avec la nouvelle appli)"]}, {"v": "1.0.0", "notes": ["Première version installable sur téléphone", "Jeu en ligne : code de partie et bouton « Prêt »", "Mises à jour automatiques du jeu"]}]; // la version du jeu et ses notes (la plus récente en premier)
+// ==================== 8. LES MISES À JOUR ====================
 // ---------- Les mises à jour ----------
+// L'appli Android et la page iPhone démarrent par un petit lanceur (index.html, hors de ce fichier) : il lit version.json
+// sur la page GitHub du jeu, télécharge game.html si la version est plus récente, vérifie son empreinte (SHA-256) et le garde
+// dans le téléphone (localStorage) ; sans internet, il démarre la dernière version gardée.
 // Le jeu regarde s'il existe une nouvelle version sur la page GitHub du jeu et la télécharge en arrière-plan.
 // On ne dérange jamais une partie : la mise à jour est demandée (et obligatoire) seulement quand on veut commencer une partie.
 var UPD=null,UPDBUSY=false,UPDLAST=0,AFTER=null,NOTESFROM=null;
@@ -1616,7 +1716,8 @@ function majAfter(){ // reprendre ce que la personne voulait faire avant la mise
   else if(a.a==="online"&&netOK())onlineCard();
   else menu();
 }
-// ---------- v54 : les pages (accueil, salon, en ligne), le menu ≡, l'apparence (pinceau), la revanche en ligne ----------
+// ==================== 9. LES PAGES ====================
+// ---------- Les pages (accueil, salon, en ligne), le menu ≡, l'apparence (pinceau), la revanche en ligne ----------
 var SCR="acc",homeEl=$("#home"),dlgw=$("#dlgw"),dlgc=$("#dlg"),DLGK="",DLGYES=null,REMS=10000,HOSTK="red";
 function pgOn(){document.documentElement.classList.add("pg")} // une page complète : le plateau ne se voit plus derrière
 function pgOff(){document.documentElement.classList.remove("pg")}
@@ -1677,7 +1778,7 @@ function hostStop(){ // le créateur arrête la partie : tout le monde revient d
 }
 function netToLobby(){ // retour dans le salon d'attente, sans quitter le salon
   if(!NET)return;clearTimeout(NET.reTimer);NET.reTimer=null;clearInterval(NET.retick);NET.retick=null;NET.re=null;NET.reEnd=0;
-  NET.live=false;NET.buf=[];NET.offs=[];NET.off=null;NET.pending=null;NET.pend=false;
+  NET.live=false;NET.buf=[];NET.offs=[];NET.off=null;NET.clk=null;NET.evq=[];NET.pending=null;NET.pend=false;
   clearTimeout(NET.cd);NET.cd=null;NET.cdOn=false;NET.cdSig="";
   gid++;over=true;winKey=null;cardReset();lobbyCard();
 }
@@ -1858,6 +1959,10 @@ function wakeOn(){try{if(!("wakeLock" in navigator)||WAKE||document.visibilitySt
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")wakeOn()});
 document.addEventListener("pointerdown",wakeOn,{passive:true});
 wakeOn();
+// ==================== 10. LA BOUCLE D'ANIMATION ====================
+// frame est appelée à chaque image de l'écran (60 ou 120 fois par seconde). La physique avance toujours par pas fixes de
+// 1/120 s (acc garde le temps qui reste), seulement en local ou chez l'hôte ; un invité reçoit les positions (netApply).
+// Puis on dessine. Un pépin dans le dessin ne doit jamais arrêter la boucle (d'où les try).
 function frame(t){
   var dt=Math.min(50,t-last||16);last=t;
   if(marbles&&world&&(!NET||!NET.on||NET.host)){acc+=dt;while(acc>=8.333){physStep();acc-=8.333;step(8.333)}}
@@ -1871,6 +1976,7 @@ function resize(){
   scl=Math.min(w/VW,h/VH);ox=(w-VW*scl)/2;oy=0; // plateau collé en haut : l'espace qui reste va en bas, sous la roue
   makeSprites();buildStatic();
   // bandeau posé sur le haut du cadre, à l'échelle du plateau
+  BCW++; // la taille des petites billes dessinées (bandeau, victoire) est à relire
   hud.style.left=(ox+16*scl)+"px";hud.style.top=(oy+4*scl)+"px";hud.style.width=(496*scl)+"px";hud.style.height=((TOPB-6)*scl)+"px";hud.style.setProperty("--hu",scl+"px");
 }
 
@@ -1878,6 +1984,9 @@ function resize(){
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var SKIN_KEY="bizbille-apparence",SKIN_ORDER=["plastique","gelee","bois","neon"];
+// ==================== 11. LES APPARENCES ====================
+// Chaque apparence a : un nom, une police, une encre et 4 couleurs de joueur (SKINS) ; un décor fixe (BOARD[apparence]) ;
+// des billes et des tuiles à elle (marbleSprites, tileSprite) ; des effets à elle (drawFlashes, breakTile, feu d'artifice…).
 var SKINS={
  gelee:{n:"Gelée",sw:"sw-gelee",ink:"#4A0E2B",font:"600 17px 'Fredoka',system-ui,sans-serif",
    pal:{red:"#FF3B5C",yellow:"#FFB000",green:"#3DDC62",blue:"#3A8DFF"},
@@ -1886,8 +1995,6 @@ var SKINS={
    pal:{red:"#D9473F",yellow:"#EFA020",green:"#2E9E6B",blue:"#2F6BC7"}},
  plastique:{n:"Plastique",sw:"sw-plastique",ink:"#2A1170",font:"600 16px 'Fredoka',system-ui,sans-serif",
    pal:{red:"#FF3B47",yellow:"#FFB21E",green:"#20C25C",blue:"#2F7DFF"}},
- papier:{n:"Papier découpé",sw:"sw-papier",ink:"#2D2A26",font:"18px 'Patrick Hand','Comic Sans MS',cursive",
-   pal:{red:"#E5484D",yellow:"#F2A33A",green:"#2FA37A",blue:"#3E78D6"}},
  neon:{n:"Black light",sw:"sw-neon",ink:"#0A0420",font:"600 15px 'Exo 2',system-ui,sans-serif",glow:true,
    pal:{red:"#FF2E63",yellow:"#FFE81F",green:"#2BFF88",blue:"#2DB4FF"}}
 };
@@ -1897,8 +2004,6 @@ document.documentElement.setAttribute("data-skin",skin);
 function col(k){return SKINS[skin].pal[k]}
 function hexA(h,a){var n=parseInt(h.slice(1),16);return "rgba("+(n>>16&255)+","+(n>>8&255)+","+(n&255)+","+a+")"}
 function mix(h,h2,f){var a=parseInt(h.slice(1),16),b=parseInt(h2.slice(1),16),m=function(s){return Math.round((a>>s&255)*(1-f)+(b>>s&255)*f)};return "rgb("+m(16)+","+m(8)+","+m(0)+")"}
-function lum(h){var n=parseInt(h.slice(1),16),f=function(c){c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)}
-function inkOn(h){var L=lum(h),dk=SKINS[skin].ink;return 1.05/(L+.05)>=(L+.05)/(lum(dk)+.05)?"#FFFFFF":dk}
 // verre : clair, moyen, base, profond, cœur, ombre teintée, point de lumière, liseré
 var GLASS={
  red:["#FFC2CB","#F04866","#C8133E","#5C0820","#FFE4E8","#6B0A22","#FFB3BD","#3A0612"],
@@ -1996,68 +2101,6 @@ function gummySprites(key,k){
   o.top=t.c;
   return o;
 }
-// papier : boule de papier froissé, du papier de construction de la couleur du joueur mis en boule.
-// Des facettes adoucies, les vrais plis nets, la texture du papier de bricolage ; la lumière vient d'en haut à gauche et ne tourne pas :
-// la boule est préparée tournée par petits pas (au moment où on en a besoin) et on prend l'image la plus proche.
-function crumpleSprites(key,k,one){
-  var c=SKINS.papier.pal[key],o={},r=rng(key.length*131+7),R=14,NR=24;
-  var nz=function(v){var l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]},
-      cr=function(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]},
-      dt=function(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]};
-  var s=mk(56,56,k),x=s.x,kk=s.c.width/56;x.translate(28,28);
-  shade(x,kk,"rgba(30,28,26,.36)",1.1,1.6,2.8,function(){disc(x,13);x.fill()});
-  o.sh=s.c;
-  // une sphère à facettes (icosaèdre subdivisé deux fois), déformée comme une feuille froissée
-  var g=(1+Math.sqrt(5))/2,V=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(nz),
-      F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
-  for(var lv=0;lv<2;lv++){
-    var mc={},F2=[],mid=function(a,b){var h=a<b?a+"_"+b:b+"_"+a;if(mc[h]===undefined){V.push(nz([(V[a][0]+V[b][0])/2,(V[a][1]+V[b][1])/2,(V[a][2]+V[b][2])/2]));mc[h]=V.length-1}return mc[h]};
-    F.forEach(function(f){var a=mid(f[0],f[1]),b=mid(f[1],f[2]),d=mid(f[2],f[0]);F2.push([f[0],a,d],[f[1],b,a],[f[2],d,b],[a,b,d])});F=F2;
-  }
-  var folds=[];for(var q=0;q<8;q++)folds.push({n:nz([r()-.5,r()-.5,r()-.5]),a:(r()<.5?-1:1)*(.06+r()*.06),w:.06+r()*.06});
-  V=V.map(function(v){var w=nz([v[0]+(r()-.5)*.17,v[1]+(r()-.5)*.17,v[2]+(r()-.5)*.17]),rad=.97-r()*.1;
-    folds.forEach(function(fd){var d=dt(w,fd.n);rad+=fd.a*Math.exp(-d*d/(fd.w*fd.w))});
-    rad=Math.max(.84,Math.min(1,rad));return [w[0]*rad,w[1]*rad,w[2]*rad]});
-  var alb=F.map(function(){return (r()-.5)*.07}),E={},L=nz([-.5,-.66,.56]);
-  F.forEach(function(f,fi){for(var e=0;e<3;e++){var a=f[e],b=f[(e+1)%3],h=a<b?a+"_"+b:b+"_"+a;(E[h]=E[h]||{a:a,b:b,f:[]}).f.push(fi)}});
-  var EL=Object.keys(E).map(function(h){return E[h]}).filter(function(ed){return ed.f.length===2});
-  var build=function(fr){
-    var an=fr*6.2832/NR,ca=Math.cos(an),sa=Math.sin(an),
-        P=V.map(function(v){return [v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca,v[2]]}),
-        N=F.map(function(f){var A=P[f[0]],B=P[f[1]],C=P[f[2]],n=nz(cr([B[0]-A[0],B[1]-A[1],B[2]-A[2]],[C[0]-A[0],C[1]-A[1],C[2]-A[2]])),m=[A[0]+B[0]+C[0],A[1]+B[1]+C[1],A[2]+B[2]+C[2]];return dt(n,m)<0?[-n[0],-n[1],-n[2]]:n}),
-        Z=F.map(function(f){return P[f[0]][2]+P[f[1]][2]+P[f[2]][2]});
-    var e=mk(30,30,k),ex=e.x,vis=[],fi,edge=mix(c,"#000000",.22);ex.translate(15,15);ex.lineJoin="round";ex.lineCap="round";
-    for(fi=0;fi<F.length;fi++)if(N[fi][2]>0)vis.push(fi);
-    vis.sort(function(a,b){return Z[a]-Z[b]});
-    var tri=function(x2,f){x2.beginPath();x2.moveTo(P[f[0]][0]*R,P[f[0]][1]*R);x2.lineTo(P[f[1]][0]*R,P[f[1]][1]*R);x2.lineTo(P[f[2]][0]*R,P[f[2]][1]*R);x2.closePath()};
-    // 1) le contour net de la boule (le papier est découpé net), dans un ton un peu plus foncé
-    vis.forEach(function(fi){tri(ex,F[fi]);ex.fillStyle=edge;ex.fill();ex.lineWidth=.3;ex.strokeStyle=edge;ex.stroke()});
-    // 2) les facettes, dessinées en petit puis agrandies : le papier plie doucement, on ne voit plus les polygones
-    var h=mk(30,30,k*.5),hx=h.x;hx.translate(15,15);hx.lineJoin="round";
-    vis.forEach(function(fi){var f=F[fi],l=Math.max(0,dt(N[fi],L)),v=.6+.48*l+alb[fi]*.5,col=v<1?mix(c,"#000000",(1-v)*.8):mix(c,"#FFFFFF",Math.min(.4,(v-1)*.9));
-      tri(hx,f);hx.fillStyle=col;hx.fill();hx.lineWidth=.6;hx.strokeStyle=col;hx.stroke()});
-    ex.save();ex.globalCompositeOperation="source-atop";ex.imageSmoothingEnabled=true;ex.drawImage(h.c,-15,-15,30,30);ex.restore();
-    // 3) seulement les vrais plis restent nets
-    EL.forEach(function(ed){var n1=N[ed.f[0]],n2=N[ed.f[1]];if(n1[2]<=0||n2[2]<=0)return;var d=dt(n1,n2);if(d>.9)return;
-      var f2=F[ed.f[1]],o2=f2[0]!==ed.a&&f2[0]!==ed.b?f2[0]:f2[1]!==ed.a&&f2[1]!==ed.b?f2[1]:f2[2],A=P[ed.a],Q=P[o2],
-          ridge=(Q[0]-A[0])*n1[0]+(Q[1]-A[1])*n1[1]+(Q[2]-A[2])*n1[2]<0,s2=Math.min(1,(1-d)*4);
-      ex.beginPath();ex.moveTo(A[0]*R,A[1]*R);ex.lineTo(P[ed.b][0]*R,P[ed.b][1]*R);ex.lineWidth=.28;
-      ex.strokeStyle=ridge?"rgba(255,255,255,"+(.05+.14*s2).toFixed(3)+")":"rgba(20,16,12,"+(.06+.14*s2).toFixed(3)+")";ex.stroke()});
-    // 4) une lumière douce sur toute la boule (d'en haut à gauche, elle ne tourne pas) : du volume plutôt que des facettes
-    ex.save();ex.globalCompositeOperation="source-atop";
-    var gl=ex.createRadialGradient(-5,-6,0,-1,-1,19);gl.addColorStop(0,"rgba(255,255,255,.2)");gl.addColorStop(.35,"rgba(255,255,255,0)");gl.addColorStop(.62,"rgba(0,0,0,0)");gl.addColorStop(1,"rgba(20,16,12,.32)");
-    ex.fillStyle=gl;ex.fillRect(-15,-15,30,30);ex.restore();
-    // 5) la texture du papier de bricolage, comme sur tout le plateau : marbrures et fibres ton sur ton, collées au papier (elles tournent avec la boule)
-    ex.save();ex.globalCompositeOperation="source-atop";ex.rotate(an);
-    mottle(ex,key.length*29+3,.1,function(){disc(ex,R+1)},{x0:-R,y0:-R,x1:R,y1:R});
-    paperFibers(ex,"pfM"+key,c,41+key.length,function(){disc(ex,R+1)},30,30);
-    ex.restore();
-    return e.c;
-  };
-  o.rot=[];o.nr=NR;o.get=function(f){return o.rot[f]||(o.rot[f]=build(f))};
-  o.body=o.get(0);var bl=mk(30,30,1);o.core=bl.c;o.top=bl.c;
-  return o;
-}
 // néon : une boule faite d'énergie seulement, comme si on pouvait voir un photon de lumière colorée.
 // De la lumière pure de la couleur du joueur, très intense au centre, sans surface ni bord dur : elle s'efface dans sa lueur
 // (à mi-intensité juste à sa vraie grandeur). On voit à travers : rien n'est solide. Dedans, un grain de lumière qui bouge sans arrêt.
@@ -2086,9 +2129,6 @@ function energySprites(key,k){
   o.core=cg.c;o.top=mk(30,30,1).c;
   return o;
 }
-// papier : prépare une image tournée manquante par image affichée, pour que rien ne saccade quand les billes roulent
-var PREP=false;
-function warmPaper(){if(PREP||skin!=="papier")return;for(var kp in SPR){var o=SPR[kp];if(o&&o.rot)for(var f=0;f<o.nr;f++)if(!o.rot[f]){o.get(f);return}}PREP=true}
 // néon : le grain d'énergie dans la bille, en mouvement brownien (au hasard, sans arrêt), vu en profondeur :
 // les grains de devant sont un peu plus gros et plus brillants
 function neonGrain(m,s,q){
@@ -2130,20 +2170,6 @@ function gumSprite(v,b,g,post){
   shade(x,kk,hexA(g[1],post?.22:.38),3,2,4,function(){path();x.fill()});
   gummyFill(x,path,g,b);
   return {c:sp.c,x0:b.x0-m,y0:b.y0-m,w:w,h:h,cx:(b.x0+b.x1)/2,cy:b.y1,post:post};
-}
-function fiberCanvas(key,cols,n,seed,o){ // fibres courtes ton sur ton, sur fond transparent, raccord sans couture
-  o=o||{a0:.14,a1:.54,L0:1.5,L1:6.5,w0:.45,w1:1.25};
-  if(NZ[key])return NZ[key];
-  var S2=128,c=document.createElement("canvas");c.width=c.height=S2;var x=c.getContext("2d"),r=rng(seed);x.lineCap="round";
-  for(var i=0;i<n;i++){var px=r()*S2,py=r()*S2,a=(r()-.5)*2.4,L=o.L0+r()*(o.L1-o.L0),cl=cols[Math.floor(r()*cols.length)],al=o.a0+r()*(o.a1-o.a0),lw=o.w0+r()*(o.w1-o.w0),mx2=(r()-.5)*.8,my2=(r()-.5)*.8;
-    for(var ox=-S2;ox<=0;ox+=S2)for(var oy=-S2;oy<=0;oy+=S2){x.strokeStyle=cl;x.globalAlpha=al;x.lineWidth=lw;x.beginPath();x.moveTo(px+ox,py+oy);x.quadraticCurveTo(px+ox+Math.cos(a)*L*.5+mx2,py+oy+Math.sin(a)*L*.5+my2,px+ox+Math.cos(a)*L,py+oy+Math.sin(a)*L);x.stroke()}}
-  return NZ[key]=c;
-}
-function fibers(s,key,cols,n,seed,path,sc,w,h,o){var pt=s.createPattern(fiberCanvas(key,cols,n,seed,o),"repeat");try{pt.setTransform(new DOMMatrix([sc,0,0,sc,0,0]))}catch(e){}s.save();path();s.clip();s.fillStyle=pt;s.fillRect(-20,-20,(w||VW)+40,(h||VH)+40);s.restore()}
-function mottle(s,seed,a,path,b){ // marbrures douces : le papier construction n'est jamais d'une teinte parfaitement égale
-  var n=20,c=document.createElement("canvas");c.width=c.height=n;var x=c.getContext("2d"),im=x.createImageData(n,n),r=rng(seed);
-  for(var i=0;i<n*n;i++){var v=r()-.5,w=v>0?255:0;im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=w;im.data[4*i+3]=Math.round(Math.abs(v)*2*a*255)}
-  x.putImageData(im,0,0);s.save();path();s.clip();s.imageSmoothingEnabled=true;s.drawImage(c,b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);s.restore();
 }
 function grain(s,key,rgb,amax,seed,path){s.save();path();s.clip();s.fillStyle=s.createPattern(noiseCanvas(key,rgb,amax,seed),"repeat");s.fillRect(0,0,VW,VH);s.restore()}
 function tileSprite(key,k){
@@ -2193,7 +2219,7 @@ function tileSprite(key,k){
 }
 function makeSprites(){
   SPX=dpr*scl||1;var k=Math.max(.3,SPX);
-  PREP=false;K.forEach(function(key){SPR[key]=marbleSprites(key,k);TSP[key]=tileSprite(key,k);BM[key]=bannerImg(marbleSprites(key,3.2,true))});neonGlowSprites();
+  K.forEach(function(key){SPR[key]=marbleSprites(key,k);TSP[key]=tileSprite(key,k);BM[key]=bannerImg(marbleSprites(key,3.2,true))});neonGlowSprites();
 }
 function pathPoly(c,v){c.beginPath();v.forEach(function(p,j){j?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)});c.closePath()}
 function bb(v){var b={x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};v.forEach(function(p){b.x0=Math.min(b.x0,p.x);b.x1=Math.max(b.x1,p.x);b.y0=Math.min(b.y0,p.y);b.y1=Math.max(b.y1,p.y)});return b}
@@ -2214,14 +2240,7 @@ function bins(s,r,paint,ext){ // ext : dépasse un peu sous le plancher pour cou
 var TOPB=68; // bas du bandeau intégré au cadre (les billes de départ restent en dessous, même empilées)
 function boardRect(s,r){rr(s,X0,TOPB,CW*NC,PB-TOPB,r)} // le bas du plateau est le plancher des zones d'arrivée
 function railShade(s,r,rgb,a){s.save();boardRect(s,r);s.clip();var g=s.createLinearGradient(0,TOPB,0,TOPB+10);g.addColorStop(0,"rgba("+rgb+","+a+")");g.addColorStop(1,"rgba("+rgb+",0)");s.fillStyle=g;s.fillRect(X0,TOPB,CW*NC,10);s.restore()}
-function pockets(s,r,fill,stroke,lw,sh){for(var c=0;c<NC;c++){var x=X0+CW*c+5;if(sh)sh(function(){rr(s,x,PT,CW-10,PB-PT,r);s.fill()});rr(s,x,PT,CW-10,PB-PT,r);s.fillStyle=fill;s.fill();if(stroke){s.lineWidth=lw||1.2;s.strokeStyle=stroke;s.stroke()}}}
 function labels(s,color,glow){s.save();s.textAlign="center";s.font=SKINS[skin].font;s.fillStyle=color;if(glow){s.shadowColor=glow;s.shadowBlur=6*SPX}for(var c=0;c<NC;c++)s.fillText("arrivée",cx(c),1052);s.restore()}
-function neonStroke(s,path,color,w,glow){
-  s.save();s.lineJoin="round";s.lineCap="round";
-  path();s.shadowColor=color;s.shadowBlur=glow*SPX;s.lineWidth=w;s.strokeStyle=color;s.stroke();s.stroke();
-  s.shadowBlur=0;s.shadowColor="rgba(0,0,0,0)";path();s.lineWidth=Math.max(.5,w*.38);s.strokeStyle="rgba(255,255,255,.92)";s.stroke();
-  s.restore();
-}
 var BOARD={};
 BOARD.gelee=function(s){
   var fr=["#B0124E","#E8336F","#FF8DB8","#FFD6E6"],gr=["#5B1A9E","#9B4DFF","#C99BFF","#EBDCFF"],cl=["#B7A2CF","#F1E8F8","#FFFFFF","#FFFFFF"],pk=["#2A0A52","#4B1A86","#6E35B5","#B78CFF"];
@@ -2269,10 +2288,8 @@ BOARD.bois=function(s){
     s.restore();
   });
 };
-var FIB={a0:.1,a1:.3,L0:1,L1:3.2,w0:.4,w1:.9}; // fibres du papier construction : courtes, fines, discrètes
-function paperTones(c){return [mix(c,"#FFFFFF",.16),mix(c,"#FFFFFF",.08),mix(c,"#000000",.1)]}
+ // fibres du papier construction : courtes, fines, discrètes
 function rgbHex(c){if(c.charAt(0)==="#")return c;var m=c.match(/\d+/g);return "#"+m.slice(0,3).map(function(v){return ("0"+(+v).toString(16)).slice(-2)}).join("")}
-function paperFibers(s,key,col,seed,path,w,h){fibers(s,key,paperTones(col).map(rgbHex),340,seed,path,.55,w,h,FIB)}
 BOARD.plastique=function(s){ // un plateau de jouet en plastique : cadre blanc brillant, le fond violet de l'accueil, pare-chocs en plastique blanc
   shade(s,SPX,"rgba(20,0,70,.45)",7,0,7,function(){rr(s,0,0,VW,VH,26);s.fill()});
   var fg=s.createLinearGradient(0,0,VW*.6,VH);fg.addColorStop(0,"#FFFFFF");fg.addColorStop(1,"#D8CEFA");rr(s,0,0,VW,VH,26);s.fillStyle=fg;s.fill();
@@ -2297,29 +2314,6 @@ function plasticPoly(s,v,b){ // un pare-chocs en plastique blanc moulé : ombre 
   s.translate(3.2,3.2);pathPoly(s,v);s.lineWidth=2.6;s.strokeStyle="rgba(255,255,255,.95)";s.stroke();
   s.restore();
 }
-BOARD.papier=function(s){
-  var cut=function(fn){shade(s,SPX,"rgba(30,28,26,.32)",.9,1.2,2.2,fn)},R0=function(){rr(s,4,4,VW-8,VH-8,6)},R1=function(){boardRect(s,3)};
-  // cadre : carton construction anthracite
-  shade(s,SPX,"rgba(60,35,16,.38)",4,0,5,function(){R0();s.fill()});
-  R0();s.fillStyle="#35343A";s.fill();
-  mottle(s,3,.07,R0,{x0:0,y0:0,x1:VW,y1:VH});
-  paperFibers(s,"pfF","#35343A",21,R0);
-  // feuille blanche
-  shade(s,SPX,"rgba(60,35,16,.38)",4,0,5,function(){R1();s.fill()});
-  R1();s.fillStyle="#FBF9F4";s.fill();
-  mottle(s,8,.045,R1,{x0:X0,y0:TOPB,x1:X0+CW*NC,y1:PB+4});
-  paperFibers(s,"pfW","#F2EDE3",5,R1);
-  bins(s,3,function(x,px,py,w,h){var P=function(){x.beginPath();x.rect(px,py,w,h)};P();x.fillStyle="#2C2B30";x.fill();
-    mottle(x,11+Math.round(px),.07,P,{x0:px,y0:py,x1:px+w,y1:py+h});paperFibers(x,"pfP","#2C2B30",29,P)},1.5);
-  labels(s,"#D8D2C6");
-  eachShape(function(v,b,post){edgeShape(s,b,post,3,function(){
-    var P=function(){pathPoly(s,v)};
-    cut(function(){P();s.fill()});
-    P();s.fillStyle="#3B3A40";s.fill();
-    mottle(s,Math.round(b.x0*7+b.y0),.08,P,b);
-    paperFibers(s,"pfB","#3B3A40",33,P);
-  })});
-};
 BOARD.neon=function(s){ // futuriste : le noir violet de la lumière noire ; ce qui est peint en fluo s'illumine
   var g=s.createLinearGradient(0,0,0,VH);g.addColorStop(0,"#1A0840");g.addColorStop(1,"#07021A");
   rr(s,0,0,VW,VH,22);s.fillStyle=g;s.fill();
@@ -2360,16 +2354,13 @@ function buildStatic(){
   s.setTransform(SPX,0,0,SPX,dpr*ox,dpr*oy);
   GSP=[];(BOARD[skin]||BOARD.gelee)(s);
 }
-function tilt(i,c){return ((i*7+c*13)%11-5)*.0042} // papier : chaque tuile un peu de travers (dessin seulement)
 function drawTileSpr(x,y,k,i,c){
   var sp=TSP[k];if(!sp)return;
-  if(skin==="papier"){ctx.save();ctx.translate(x+TW/2,y+TH/2);ctx.rotate(tilt(i,c));ctx.drawImage(sp,-TW/2-TP,-TH/2-TP,TW+2*TP,TH+2*TP);ctx.restore()}
-  else ctx.drawImage(sp,x-TP,y-TP,TW+2*TP,TH+2*TP);
+  ctx.drawImage(sp,x-TP,y-TP,TW+2*TP,TH+2*TP);
 }
 function drawHi(x,y,k,i,c,pulse,t){ // contour d'une tuile que l'on peut retirer
   var sk=skin;ctx.save();ctx.globalAlpha=pulse;
-  if(sk==="papier"){ctx.translate(x+TW/2,y+TH/2);ctx.rotate(tilt(i,c));rr(ctx,-TW/2-3.5,-TH/2-3.5,TW+7,TH+7,4);ctx.setLineDash([5,3.5]);ctx.lineDashOffset=-t/45;ctx.lineWidth=1.8;ctx.strokeStyle="#2D2A26";ctx.stroke()}
-  else if(sk==="neon"){var cl=col(k);ctx.globalCompositeOperation="lighter"; // les rayons s'intensifient
+  if(sk==="neon"){var cl=col(k);ctx.globalCompositeOperation="lighter"; // les rayons s'intensifient
     LZ.forEach(function(o){ctx.lineWidth=5;ctx.strokeStyle=hexA(cl,.3);ctx.beginPath();ctx.moveTo(x,y+o);ctx.lineTo(x+TW,y+o);ctx.stroke();ctx.lineWidth=1.5;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.beginPath();ctx.moveTo(x,y+o);ctx.lineTo(x+TW,y+o);ctx.stroke()});
     ctx.fillStyle=hexA(cl,.16);ctx.fillRect(x,y+LZ[0],TW,LZ[1]-LZ[0])}
   else if(sk==="gelee"){var bo=(pulse-.65)/.35,sc=1+.06*bo;ctx.save();ctx.globalAlpha=1;ctx.translate(x+TW/2,y+TH);ctx.scale(sc,sc);ctx.translate(-(x+TW/2),-(y+TH));drawTileSpr(x,y,k,i,c);ctx.restore();
@@ -2437,9 +2428,6 @@ function drawFlashes(){
       ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.r);ctx.scale(sc,sc);star(ctx,16,8,8);ctx.lineJoin="round";ctx.lineWidth=4.4;ctx.strokeStyle="#2A1170";ctx.stroke();
       var gs=ctx.createLinearGradient(0,-16,0,16);gs.addColorStop(0,"#FFE680");gs.addColorStop(.55,"#FFB21E");gs.addColorStop(1,"#F08C00");ctx.fillStyle=gs;ctx.fill();
       ctx.lineWidth=1.4;ctx.strokeStyle="rgba(255,255,255,.85)";ctx.stroke();ctx.restore();
-    }else if(sk==="papier"){
-      var sc=.55+.45*Math.min(1,age/70);ctx.globalAlpha=Math.min(1,k*1.5);
-      for(var d=0;d<2;d++){ctx.save();ctx.translate(f.x+(d?0:1.2),f.y+(d?0:2.2));ctx.rotate(f.r);ctx.scale(sc,sc);star(ctx,16,8,8);ctx.fillStyle=d?"#F6D44A":"rgba(30,28,26,.3)";ctx.fill();ctx.restore()}
     }else{ // halo doré, onde qui s'élargit et trois étincelles cernées de brun : bien visibles sur fond clair
       var gd=sk==="bois"?["255,206,40","255,160,0","120,60,0"]:["255,214,50","255,170,0","110,55,0"],g2=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,22);
       g2.addColorStop(0,"rgba(255,251,225,"+(.95*k)+")");g2.addColorStop(.38,"rgba("+gd[0]+","+(.9*k)+")");g2.addColorStop(1,"rgba("+gd[1]+",0)");ctx.fillStyle=g2;ctx.fillRect(f.x-22,f.y-22,44,44);
@@ -2489,10 +2477,6 @@ function drawMarbles(){
       neonGrain(m,s,q);
       ctx.globalCompositeOperation="source-over";continue;
     }
-    if(s.rot){ // papier froissé : l'image tournée la plus proche, la lumière reste en haut à gauche
-      var th=m.b.rotation()%6.2832,stp=6.2832/s.nr,fr;if(th<0)th+=6.2832;fr=Math.round(th/stp);
-      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(th-fr*stp);ctx.drawImage(s.get(fr%s.nr),-15,-15,30,30);ctx.restore();continue;
-    }
     var sq=m._sq&&skin==="gelee"?last-m._sq.t:1e9;
     if(sq<700){ // gelée : écrasée dans le sens du choc, puis elle tremble comme une gelée
       var dd=.26*m._sq.s*Math.exp(-sq/150)*Math.cos(sq/36),sa=m._sq.a;
@@ -2505,7 +2489,6 @@ function drawMarbles(){
     ctx.save();ctx.translate(q.x,q.y);ctx.rotate(m.b.rotation());ctx.drawImage(s.core,-15,-15,30,30);ctx.restore();
     ctx.drawImage(s.top,q.x-15,q.y-15,30,30);
   }
-  warmPaper();
 }
 // néon : les rayons laser des tuiles rayonnent. Un halo de lumière respire doucement autour de chaque paire de rayons
 // (chaque tuile à son rythme), et de l'électricité statique grésille tout le long des rayons, tout près : de fins filaments
@@ -2633,7 +2616,7 @@ function loadFont(){
 }
 function setSkin(k){
   if(!SKINS[k]||k===skin)return;
-  skin=k;document.documentElement.setAttribute("data-skin",k);
+  skin=k;woodTex();document.documentElement.setAttribute("data-skin",k);
   try{localStorage.setItem(SKIN_KEY,k)}catch(e){}
   makeSprites();buildStatic();loadFont();
   if(tiles)layoutWheel();else wheel.style.background="";
@@ -2652,23 +2635,12 @@ function woodURL(w,h,cols,seed,n,f,sc){
   for(k=0;k<n*6;k++){x.fillStyle=hexA(cols[3],.12+r()*.18);x.fillRect(r()*w,r()*h,(1+r()*3)*sc,.6*sc)}
   return c.toDataURL("image/png");
 }
-function fiberURL(cols,n,seed){return fiberCanvas("u"+seed,cols,n,seed,FIB).toDataURL("image/png")}
-function cpURL(a,seed){ // texture du papier de bricolage pour la roue et son encadré
-  var S2=128,n=16,sp=S2/n,c=document.createElement("canvas");c.width=c.height=S2;var x=c.getContext("2d"),r=rng(seed),i,j;
-  var m=document.createElement("canvas");m.width=m.height=n+2;var mx=m.getContext("2d"),im=mx.createImageData(n+2,n+2),v=[];
-  for(i=0;i<n*n;i++)v.push(r()-.5);
-  for(j=0;j<n+2;j++)for(i=0;i<n+2;i++){var q=v[((j+n-1)%n)*n+(i+n-1)%n],o=4*(j*(n+2)+i);im.data[o]=im.data[o+1]=im.data[o+2]=q>0?255:0;im.data[o+3]=Math.round(Math.abs(q)*2*a*255)}
-  mx.putImageData(im,0,0);x.imageSmoothingEnabled=true;x.drawImage(m,-sp,-sp,S2+2*sp,S2+2*sp); // marbrures, raccord sans couture
-  x.drawImage(fiberCanvas("cp"+seed,["#FFFFFF","#FFFFFF","#000000"],300,seed+1,{a0:a*.8,a1:a*2.2,L0:1,L1:3.4,w0:.45,w1:1}),0,0); // fibres
-  return c.toDataURL("image/png");
-}
-try{var RS=document.documentElement.style;
-  RS.setProperty("--paperTex","url("+fiberURL(["#E4DCCC","#FFFFFF","#D8CFBD"],300,61)+")");
-  RS.setProperty("--kraftTex","url("+fiberURL(["#B48A5E","#D4AC80","#A47B50"],360,67)+")");
-  RS.setProperty("--cpTex","url("+cpURL(.13,71)+")");RS.setProperty("--cpTexL","url("+cpURL(.05,73)+")");
-  RS.setProperty("--woodTex","url("+woodURL(240,250,["#ECC892","#DDAE72","#C4884A","#6B421A"],9,46,.012,1.6)+")");
-  RS.setProperty("--pegTex","url("+woodURL(48,48,["#EA5444","#CF3529","#A9231B","#5E0E09"],5,10,.05,1)+")");
-}catch(e){}
+// ==================== 12. LE DÉMARRAGE ====================
+// la texture des boutons en bois (apparence Bois peint) : fabriquée une seule fois, au premier passage au bois
+var WOODTEX=false;
+function woodTex(){if(WOODTEX||skin!=="bois")return;WOODTEX=true;
+  try{document.documentElement.style.setProperty("--woodTex","url("+woodURL(240,250,["#ECC892","#DDAE72","#C4884A","#6B421A"],9,46,.012,1.6)+")")}catch(e){}}
+woodTex();
 var WW=$("#ww");
 WW.addEventListener("pointerdown",function(){if(WW.disabled)return;WW.classList.remove("squish");void WW.offsetWidth;WW.classList.add("squish")});
 WW.addEventListener("animationend",function(e){if(e.animationName==="squish")WW.classList.remove("squish")});
