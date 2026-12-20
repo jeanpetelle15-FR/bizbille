@@ -19,7 +19,7 @@
 // Le lanceur de Bizbille : à l'ouverture, il regarde sur la page GitHub du jeu s'il existe une version plus récente
 // (2,5 secondes au plus) et démarre toujours la plus récente qu'il a. Sans internet, il démarre tout de suite la dernière connue.
 (function(){
-var BASE_V="1.0.0"; // la version du jeu fournie avec l'application
+var BASE_V="1.1.0"; // la version du jeu fournie avec l'application
 var REMOTE=window.BZ_UPD_BASE!=null?window.BZ_UPD_BASE:(/(^|\.)github\.io$/.test(location.hostname)?"":"https://jeanpetelle15-fr.github.io/bizbille/");
 function vcmp(a,b){a=String(a||"0").split(".");b=String(b||"0").split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
 function stored(){try{var m=JSON.parse(localStorage.getItem("bizbille-maj-info")||"null"),h=localStorage.getItem("bizbille-maj-jeu");if(m&&m.version&&h)return {v:m.version,html:h}}catch(e){}return null}

@@ -39,6 +39,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci
+      # le numéro de version du jeu (ex. 1.1.0), pris dans www/version.json, pour nommer la version publiée
+      - id: ver
+        run: |
+          echo "v=$(node -p "require('./www/version.json').version")" >> "$GITHUB_OUTPUT"
       - run: npx cap sync android
       # La clé qui signe l'application n'est jamais dans le dépôt (il est public) : GitHub la crée à la première fabrication
       # et la garde dans son cache privé, pour que chaque nouvelle version s'installe par-dessus l'ancienne.
@@ -77,7 +81,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          name: Bizbille 1.${{ github.run_number }}
+          name: Bizbille ${{ steps.ver.outputs.v }} (appli ${{ github.run_number }})
           body: Télécharge bizbille.apk sur le téléphone Android et ouvre-le pour l'installer.
           files: bizbille.apk
           make_latest: true
