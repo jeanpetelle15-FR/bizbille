@@ -4,3 +4,7 @@ node_modules/
 *.keystore
 *.jks
 android/keystore.properties
+
+# les clés privées (signature des mises à jour) ne vont jamais dans le dépôt
+*.pem
+*.key

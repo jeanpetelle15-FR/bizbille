@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://jeanpetelle15-fr.github.io https://*.firebaseio.com wss://*.firebaseio.com; frame-src 'self' https://*.firebaseio.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bizbille</title>
 <meta name="theme-color" content="#24505A">
@@ -62,6 +63,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* la couronne de l'hôte (en ligne) : penchée sur le coin de sa zone de score, et à côté de son nom dans les listes */
 .crw{display:inline-block;flex:none;width:18px;height:15px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M3 8.5 8.2 13 13 3.5 17.8 13 23 8.5 21 19H5Z' fill='%23FFC83A' stroke='%236B4200' stroke-width='1.7' stroke-linejoin='round'/%3E%3Cpath d='M5.3 16.1h15.4' stroke='%236B4200' stroke-width='1.3'/%3E%3Ccircle cx='13' cy='3.5' r='2' fill='%23FFE58A' stroke='%236B4200' stroke-width='1.2'/%3E%3Ccircle cx='3' cy='8.5' r='1.8' fill='%23FFE58A' stroke='%236B4200' stroke-width='1.2'/%3E%3Ccircle cx='23' cy='8.5' r='1.8' fill='%23FFE58A' stroke='%236B4200' stroke-width='1.2'/%3E%3Cpath d='M8 13.9Q13 12.1 18 13.9' fill='none' stroke='%23FFF6D0' stroke-width='1.2' stroke-linecap='round' opacity='.85'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-8deg)}
 .pin .crw{position:absolute;right:calc(var(--hu,1px)*-8);top:calc(var(--hu,1px)*-13);width:calc(var(--hu,1px)*24);height:calc(var(--hu,1px)*20);transform:rotate(24deg);pointer-events:none;z-index:2;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+/* dans le salon : la couronne posée de côté sur la bille de l'hôte */
+.mbc{position:relative;display:inline-flex;flex:none}
+.mbc .crw{position:absolute;right:-5px;top:-10px;width:19px;height:16px;transform:rotate(28deg);pointer-events:none;z-index:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
 [data-skin=neon] .crw{filter:drop-shadow(0 0 3px #FFE14D) drop-shadow(0 0 6px rgba(255,225,77,.55))}
 .pin .pt{display:flex;flex-direction:column;justify-content:center;gap:calc(var(--hu,1px)*3);min-width:0}
 .pin .pn{display:none;min-width:0}
@@ -148,6 +152,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #card .btn.rb{width:46px;min-width:0;height:36px;margin:0;padding:0}
 #card .btn.rb:not(.on){opacity:.5}
 #card .btn.rb:disabled{cursor:default}
+#card .btn.rb.on:disabled{opacity:1} /* chez un invité : le choix de l'hôte bien visible (sans pouvoir le changer) */
+#card .btn.rb:disabled:not(.on){opacity:.4}
 
 /* Roue : on la touche elle-même ; elle brille quand c'est à un humain de la tourner */
 #dock{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:3;padding:6px 6px 8px;border-radius:18px;transition:opacity .35s,transform .35s}
@@ -435,7 +441,7 @@ html.land #turn{display:flex}
 </head>
 <body>
 <div id="app">
-<main id="mn"><canvas id="cv"></canvas><div id="hud"><div id="pl"><span id="dot"><canvas id="dotc"></canvas></span><span id="txt"></span><div id="sc" hidden></div></div><div id="hbtn"><button class="ib" id="snd" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="w" d="M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><button class="ib" id="skb" aria-label="Apparence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.4c-3.4 1.7-7.6 5.7-9.9 8.8l2.1 2.1c3.1-2.3 7.1-6.5 8.8-9.9-.1-.5-.5-.9-1-1z"/><path d="M10.1 13.2c-2.2 0-3.8 1.4-4 3.4-.1 1.3-.8 2.4-2.1 2.9 2.7 1.3 6.1.9 7.6-.9 1-1.2 1-2.8-.1-4"/></svg></button><button class="ib" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div></div></main>
+<main id="mn"><canvas id="cv"></canvas><div id="hud"><div id="pl"><span id="dot"><canvas id="dotc"></canvas></span><span id="txt"></span><div id="sc" hidden></div></div><div id="hbtn"><button class="ib" id="snd" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="w" d="M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button><button class="ib" id="skb" aria-label="Apparence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.4c-3.4 1.7-7.6 5.7-9.9 8.8l2.1 2.1c3.1-2.3 7.1-6.5 8.8-9.9-.1-.5-.5-.9-1-1z"/><path d="M10.1 13.2c-2.2 0-3.8 1.4-4 3.4-.1 1.3-.8 2.4-2.1 2.9 2.7 1.3 6.1.9 7.6-.9 1-1.2 1-2.8-.1-4"/></svg></button><button class="ib" id="suc" aria-label="Succès"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4h9v4.6a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H5.1c0 2.3 1.2 3.8 3 4.2M16.5 5.8h2.4c0 2.3-1.2 3.8-3 4.2"/><path d="M12 13.1v3.4M8.6 20h6.8M9.6 16.5h4.8l.6 3.5H9z"/></svg></button><button class="ib" id="menu" aria-label="Quitter la partie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 20.5V4.6c0-.6.5-1.1 1.1-1.1h8.8c.6 0 1.1.5 1.1 1.1v15.9"/><path d="M4 20.5h16"/><circle cx="14.4" cy="12.4" r="1.15" fill="currentColor" stroke="none"/></svg></button></div></div></main>
 </div>
 <aside id="dock" class="off"><canvas id="wfxb" aria-hidden="true"></canvas><button id="ww" type="button" aria-label="Tourner la roue" disabled><span id="halo"></span><span id="wheel"></span><span id="shine"></span></button><canvas id="wfxf" aria-hidden="true"></canvas></aside>
 <div id="banner"><div class="pill"><span id="bm"></span><span id="bt"></span></div></div>
@@ -477,8 +483,8 @@ html.land #turn{display:flex}
 //    6. Le bandeau et la fête .... la petite bille du joueur actif (drawBadge), les scores (hudChips), les points qui
 //                                  s'envolent jusqu'aux scores (fxFrame, ptsGo, hit), le logo (drawLogo), le feu d'artifice
 //                                  de la victoire (startFireworks, fw…), la roue qui invite à la toucher (wheelFx)
-//    7. En ligne ................. l'hôte calcule la physique, les invités rejouent ses « photos » avec un petit retard
-//                                  (netFrame → netSt → netApply) ; les messages et leurs règles sont décrits devant netEv
+//    7. En ligne ................. chaque téléphone calcule la physique (moteur déterministe, mêmes coups au même pas :
+//                                  lockstep, voir lsTick, lsAt, lsPump) ; les messages et leurs règles sont décrits devant netEv
 //    8. Les mises à jour ......... le jeu se met à jour seul depuis GitHub Pages (majStart, updCheck, notes en onglets)
 //    9. Les pages ................ accueil (home), jouer en ligne, menu ≡ (pauseCard), apparences (skinDlg), revanche,
 //                                  bouton retour d'Android (goBack), questions « Veux-tu vraiment quitter ? » (dlgAsk),
@@ -500,7 +506,8 @@ html.land #turn{display:flex}
 // ==================== 1. RÉGLAGES ET OUTILS ====================
 function $(s){return document.querySelector(s)}
 // Moteur physique : Rapier (WebAssembly), chargé au démarrage de la page
-var RURL="https://cdn.jsdelivr.net/npm/@dimforge/rapier2d-compat@0.21.0/dist/rapier.mjs";
+var RURL="./rapier2d-det.mjs";
+var ENG="d"; // d : le moteur déterministe (o : l'ancien, dans une vieille appli Android : pas de jeu en ligne)
 var RAPIER=null,engErr=false,ERRTXT="Le moteur physique n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.";
 var K=["red","yellow","green","blue","orange","purple"]; // les 6 couleurs (roue, tuiles, billes)
 var C={
@@ -614,25 +621,24 @@ function hitSound(kind,spd){
 var KW={brass:1.5,flap:1.1,tile:1,wall:.9,glass:.8};
 function velOf(h){var m=mByCol[h]||fByCol[h];return (m&&m.pv)||{x:0,y:0}}
 function collideSounds(){
-  var snd=sOn&&ac&&ac.state==="running";
+  var snd=sOn&&ac&&ac.state==="running"&&!FFW; // pendant un rattrapage (FFW) : ni sons ni éclats, les points comptent quand même
   var nw=performance.now(),best=null,bs=0;
   eq.drainCollisionEvents(function(h1,h2,started){
     if(!started)return;
     var k1=kinds[h1],k2=kinds[h2],m1=k1==="m",m2=k2==="m";
     if(!m1&&!m2)return;
-    var v1=velOf(h1),v2=velOf(h2),rv=Math.hypot(v1.x-v2.x,v1.y-v2.y)*S/120;
+    var v1=velOf(h1),v2=velOf(h2),vx=v1.x-v2.x,vy=v1.y-v2.y,rv=Math.sqrt(vx*vx+vy*vy)*S/120;
     if(rv<1.3)return;
-    if(m1!==m2){flash(m1?h2:h1,m1?h1:h2,rv);if(netHost())netHit(m1?h2:h1,m1?h1:h2,rv);if(SCOREON&&!over)bumpScore(m1?h2:h1,m1?h1:h2)} // éclat visuel du pentagone touché, même son coupé ; 1 point
-    if(skin==="gelee"){if(m1)squishM(h1,rv);if(m2)squishM(h2,rv)}
-    if(netHost()){if(m1)netRec(["q",mByCol[h1].i,+rv.toFixed(2)]);if(m2)netRec(["q",mByCol[h2].i,+rv.toFixed(2)])}
-    if(!snd&&!netHost())return;
+    if(m1!==m2){if(!FFW)flash(m1?h2:h1,m1?h1:h2,rv);if(SCOREON&&!over)bumpScore(m1?h2:h1,m1?h1:h2)} // éclat visuel du pentagone touché, même son coupé ; 1 point
+    if(skin==="gelee"&&!FFW){if(m1)squishM(h1,rv);if(m2)squishM(h2,rv)}
+    if(!snd)return;
     var key=h1<h2?h1+"|"+h2:h2+"|"+h1;
     if(pairT[key]&&nw-pairT[key]<110)return;
     pairT[key]=nw;if(++pc>600){pairT={};pc=0}
     var o=m1?k2:k1,kind=(m1&&m2)?"glass":(o==="tile"||o==="lid")?"tile":o==="flap"?"flap":o==="wall"?"wall":"brass";
     var s=rv*KW[kind];if(s>bs){bs=s;best={k:kind,v:rv}}
   });
-  if(best){if(snd)hitSound(best.k,best.v);if(netHost())netRec(["s",best.k,+best.v.toFixed(2)])}
+  if(best&&snd)hitSound(best.k,best.v);
 }
 function sfxRemove(){tone(720,.13,.14,"triangle",0,260);whoosh(.12,.05,2600,900)}
 function sfxBuild(){var a=ready();if(!a)return;var n=a.currentTime;tone(300,.15,.13,"triangle",n,760);tone(1180,.2,.06,"sine",n+.1);tone(1770,.16,.035,"sine",n+.14)} // une tuile revient : un petit « pop » qui monte
@@ -670,7 +676,7 @@ var world=null,eq=null,ground=null,kinds={},mByCol={},fByCol={},flaps=[],TH0=.14
 // groupes de collision : (appartenance << 16) | filtre
 var G_DECOR=0x0001FFFF,G_BILLE=0x0002FFFF,G_ARRIVEE=0x0006FFFF,G_LID=0x00040004,G_FLAP=0x00080002;
 function P(b){var t=b.translation();return {x:t.x*S,y:t.y*S}}
-function speed(b){var v=b.linvel();return Math.hypot(v.x,v.y)*S/120} // unités par pas, comme avant
+function speed(b){var v=b.linvel();return Math.sqrt(v.x*v.x+v.y*v.y)*S/120} // unités par pas, comme avant (√ : le même résultat sur tous les téléphones)
 function decor(d,kind,rest,fric){var c=world.createCollider(d.setRestitution(rest).setFriction(fric).setCollisionGroups(G_DECOR),ground);kinds[c.handle]=kind;return c}
 function box(x,y,w,h,kind,rest,fric){return decor(RAPIER.ColliderDesc.cuboid(w/2/S,h/2/S).setTranslation(x/S,y/S),kind,rest,fric)}
 function hull(pts,kind,rest,fric){
@@ -688,7 +694,8 @@ function roundPoly(v,radii){
     ax/=la;ay/=la;bx/=lb;by/=lb;
     var th=Math.acos(Math.max(-1,Math.min(1,ax*bx+ay*by))),t=r/Math.tan(th/2),d=r/Math.sin(th/2),mx=ax+bx,my=ay+by,lm=Math.hypot(mx,my);
     var t1={x:q.x+ax*t,y:q.y+ay*t},t2={x:q.x+bx*t,y:q.y+by*t},o={x:q.x+mx/lm*d,y:q.y+my/lm*d};
-    cut.push(t1,t2);arcs.push({o:o,r:r});
+    var qz=function(p){return {x:Math.round(p.x*1e4)/1e4,y:Math.round(p.y*1e4)/1e4}}; // arrondi : sin, cos… peuvent différer d'un téléphone à l'autre au dernier chiffre
+    cut.push(qz(t1),qz(t2));arcs.push({o:qz(o),r:r});
     var a1=Math.atan2(t1.y-o.y,t1.x-o.x),da=Math.atan2(t2.y-o.y,t2.x-o.x)-a1;
     while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
     for(var k=0;k<=8;k++)draw.push({x:o.x+r*Math.cos(a1+da*k/8),y:o.y+r*Math.sin(a1+da*k/8)});
@@ -704,9 +711,10 @@ function brass(v,radii,mir){
   polys.push(R.draw);
 }
 /* Trappes d arrivee : battants articules, ouverts par la bille, refermes par un ressort, butees aux deux bouts */
+var TH0C=Math.round(Math.cos(TH0)*1e9)/1e9,TH0S=Math.round(Math.sin(TH0)*1e9)/1e9; // arrondis (pareils partout)
 function mkFlap(hx,s){
   var L=40,hy=PT+18;
-  var b=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation((hx+s*L/2*Math.cos(TH0))/S,(hy+L/2*Math.sin(TH0))/S).setRotation(s*TH0).setGravityScale(0).setCanSleep(false));
+  var b=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation((hx+s*L/2*TH0C)/S,(hy+L/2*TH0S)/S).setRotation(s*TH0).setGravityScale(0).setCanSleep(false));
   var c=world.createCollider(RAPIER.ColliderDesc.cuboid(L/2/S,2/S).setDensity(2).setRestitution(.2).setFriction(.04).setCollisionGroups(G_FLAP),b);
   var j=world.createImpulseJoint(RAPIER.JointData.revolute({x:hx/S,y:hy/S},{x:-s*L/2/S,y:0}),ground,b,true);
   j.setLimits(s>0?TH0:-THM,s>0?THM:-TH0);
@@ -725,7 +733,7 @@ function rollResist(){
       if(k!=="brass"&&k!=="tile"&&k!=="wall"&&k!=="lid")return;
       world.contactPair(m.c,o,function(man){for(var i=0;i<man.numContacts();i++)if(man.contactDist(i)<.002){touch=true;break}});
     });
-    if(touch&&m.touch){var v=m.b.linvel(),sp=Math.hypot(v.x,v.y);if(sp>0){var f=Math.max(0,sp-RR/120)/sp;m.b.setLinvel({x:v.x*f,y:v.y*f},true);m.b.setAngvel(m.b.angvel()*f,true)}}
+    if(touch&&m.touch){var v=m.b.linvel(),sp=Math.sqrt(v.x*v.x+v.y*v.y);if(sp>0){var f=Math.max(0,sp-RR/120)/sp;m.b.setLinvel({x:v.x*f,y:v.y*f},true);m.b.setAngvel(m.b.angvel()*f,true)}}
     m.touch=touch;
   });
 }
@@ -744,6 +752,8 @@ function physStep(){
 // En ligne, seul l'hôte fait avancer les phases ; les invités suivent ses messages.
 function newGame(cfg){winKey=null;clearTimeout(WINT);stopFireworks();card.classList.remove("wincard","cin","cin2");card.style.opacity="";
   if(!RAPIER)return;
+  FST=0;SNAP=[];SNAPQ=false;LSET=false;FFW=false;
+  if(NET&&NET.on){NET.n=0;NET.pin=null;NET.mine=null;NET.aq=null;NET.sset=0;if(NET.host){NET.tn=0;NET.sp=null}}
   SCR="jeu";dlgClose();homeOff();pgOff();SHARDS=[];
   gid++;
   if(world){world.free();world=null}
@@ -803,8 +813,9 @@ function newGame(cfg){winKey=null;clearTimeout(WINT);stopFireworks();card.classL
     kinds[mc.handle]="m";mByCol[mc.handle]=m;marbles.push(m);
   });
   if(!cfg){if(MT.t0<0)MT.t0=rnd(players.length);turn=(MT.t0+MT.r-1)%players.length;MT.rp={}}else turn=cfg.turn; // le premier joueur change à chaque manche
-  over=false;phase="settle";wc=null;simT=0;calm=0;layoutWheel();bn.classList.remove("run");syncScores();
-  if(netHost()){NET.lastPh="";NET.hits=[];NET.T.ev("start",{roles:JSON.parse(JSON.stringify(roles)),names:NET.names,cols:tcs,mb:place,turn:turn,ord:NET.ord,mt:{R:MT.R,r:MT.r,sc:MT.sc,ar:MT.ar}})} // en ligne : les autres téléphones partent de la même manche
+  over=false;phase="settle";wc=null;simT=0;calm=0;arrSeq=0;layoutWheel();bn.classList.remove("run");syncScores();
+  GS=cfg&&typeof cfg.seed==="number"?cfg.seed|0:(Math.random()*4294967296)|0; // la graine des petites poussées (la même sur tous les téléphones)
+  if(netHost()){NET.lastPh="";NET.hits=[];NET.T.ev("start",{roles:JSON.parse(JSON.stringify(roles)),names:NET.names,cols:tcs,mb:place,turn:turn,ord:NET.ord,seed:GS,mt:{R:MT.R,r:MT.r,sc:MT.sc,ar:MT.ar,rp:MT.rp,ls:MT.ls,seq:MT.seq}})} // en ligne : les autres téléphones partent de la même manche
   modal.hidden=true;buildStatic();ui();
 }
 var WK=["red","blue","yellow","purple","orange","green"],segs=[]; // chaudes et froides en alternance
@@ -827,13 +838,6 @@ function forceInfo(){ // la case obligatoire : combien de billes du joueur actif
   return {n:n,F:F};
 }
 function isOpt(i,c){return opts().some(function(o){return o[0]===i&&o[1]===c})}
-function forceFx(fi){ // l'annonce : la bille du joueur est sur la couleur tirée, il doit choisir sa case
-  var p=players[turn],me=!isBot()&&mine(p),many=fi.F.length>1;
-  bn.style.setProperty("--tc",col(wc));$("#bm").style.backgroundImage="url("+BM[p]+")";
-  $("#bt").innerHTML='<span class="bsub">'+(me?(fi.n>1?"Tes billes sont":"Ta bille est"):(fi.n>1?"Ses billes sont":"Sa bille est"))+" sur "+(many?"des tuiles ":"une tuile ")+escH(C[wc].n)+'</span>'+
-    (me?"Choisis ":escH(pname(p))+" doit choisir ")+(many?"une de ces cases":"cette case");
-  bn.classList.remove("run");void bn.offsetWidth;bn.classList.add("run");
-}
 function arrived(p){return marbles.filter(function(m){return m.p===p&&m.arr}).length}
 function ui(){
   if(!players)return;
@@ -869,7 +873,7 @@ function scrPt(x,y){if(!CVR)CVR=cv.getBoundingClientRect();return {x:CVR.left+ox
 function fxEl(p){var e=document.createElement("div");e.className="wpt";e.innerHTML='<b></b><i></i>';e.style.setProperty("--pc",col(p));e.style.setProperty("--pd",rgbHex(mix(col(p),"#000000",.5)));FX.appendChild(e);return e}
 function fxClear(){if(marbles)marbles.forEach(function(m){m.fe=null});FX.textContent="";FXID++;PFLY=0;PTW=0} // nouvelle manche : plus rien qui vole
 function fxFrame(){ // les compteurs suivent leur bille
-  if(!marbles)return;var local=!NET||!NET.on||NET.host;
+  if(!marbles)return;var local=true; // en ligne aussi : chaque téléphone suit ses propres chutes
   marbles.forEach(function(m){var open=local?m.wo&&!over:!!m.dwo&&!over,wp=local?m.wp:m.dwp,wf=local?m.wf:m.dwf;
     if(open&&wp>0){if(!m.fe)m.fe=fxEl(m.p);var q=P(m.b),s=scrPt(q.x,q.y-RAD-6);
       m.fe.style.transform="translate("+s.x.toFixed(1)+"px,"+s.y.toFixed(1)+"px) translate(-50%,-100%)";
@@ -930,8 +934,8 @@ function sfxPts(n){var a=ready();if(!a)return;var t=a.currentTime,f=700+Math.min
 function hudScores(){var L=0;for(var p in DSA){var e=document.querySelector('#pl .pc[data-k="'+p+'"] .sv'),t=fmtPts(dispScore(p));if(e&&e.textContent!==t){if(e.textContent.length!==t.length)L=1;e.textContent=t}}if(L)fitHud()} // les scores qui grimpent
 function fitHud(){ // le score du joueur actif doit tenir : sinon on serre le bandeau d'un cran à la fois (t1, t2, t3)
   var pl=document.getElementById("pl"),c=pl&&pl.querySelector(".pc.cur"),ps=c&&c.querySelector(".ps");if(!ps)return;
-  pl.classList.remove("t1","t2","t3");
-  for(var lv=1;lv<=3&&ps.scrollWidth>ps.clientWidth+1;lv++)pl.classList.add("t"+lv);
+  pl.classList.remove("t1","t2","t3");var nm=c.querySelector("#txt"),cut=function(){return nm&&nm.scrollWidth>nm.clientWidth+1}; // le nom coupé (…) : on serre aussi
+  for(var lv=1;lv<=3&&(ps.scrollWidth>ps.clientWidth+1||lv<=2&&cut());lv++)pl.classList.add("t"+lv);
 }
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){fitHud()}); // une police arrive : les largeurs changent
 function hudChips(p){ // les scores tournent : le joueur actif passe en premier, en grand ; les autres suivent dans le sens des tours
@@ -961,24 +965,26 @@ function hudChips(p){ // les scores tournent : le joueur actif passe en premier,
 }
 function spin(){
   if(over||phase!=="spin")return;
-  phase="wheel";var sg=segs[rnd(segs.length)];wc=sg.k;var ang=sg.a+(sg.b-sg.a)*(.5+(Math.random()-.5)*.6);
-  var t=(360-ang)%360,cur=rot%360,d=(t-cur+360)%360;
-  var add=360*(3+rnd(4))+d,dur=1500+Math.random()*1400;rot+=add;if(netHost())NET.T.ev("spin",{wc:wc,rot:rot,add:add,dur:Math.round(dur)});wheel.style.transition="transform "+dur+"ms cubic-bezier(.15,.7,.2,1)";wheel.style.transform="rotate("+rot+"deg)";ui();sfxTicks(add,dur);
+  phase="wheel";var R0=lsOn()&&NET.sp&&NET.sp.tn===NET.tn?NET.sp:spinRoll();wc=R0.k; // en ligne : le tirage décidé au début du tour
+  var t=R0.t,cur=rot%360,d=(t-cur+360)%360;
+  var add=360*R0.n+d,dur=R0.dur;rot+=add;if(netHost())NET.T.ev("spin",{tn:NET.tn});wheel.style.transition="transform "+dur+"ms cubic-bezier(.15,.7,.2,1)";wheel.style.transform="rotate("+rot+"deg)";ui();sfxTicks(add,dur);
   later(function(){
+    if(phase!=="wheel")return;
     if(!opts().length){
-      if(bopts().length){phase="build";ui();buildFx();if(isBot())later(botBuild,1900);return} // plus de tuile de cette couleur : on en reconstruit une
+      if(bopts().length){phase="build";ui();if(lsAq())return;if(isBot())later(botBuild,1900);return} // plus de tuile de cette couleur : on en reconstruit une
       if(netHost())NET.T.ev("pass",{});txt.textContent="Aucune tuile "+C[wc].n+" : tour passé";later(next,1300);return} // (aucun trou libre : n'arrive pas en pratique)
-    phase="pick";ui();var fi=forceInfo();if(fi.n)forceFx(fi); // la case obligatoire : on l'annonce
+    phase="pick";ui();if(lsAq())return; // (en ligne : un invité a déjà choisi pendant que notre roue tournait)
     if(isBot())later(botMove,1700);
   },dur+150);
 }
+function spinRoll(){var sg=segs[rnd(segs.length)],ang=sg.a+(sg.b-sg.a)*(.5+(Math.random()-.5)*.6);return {k:sg.k,t:(360-ang)%360,n:3+rnd(4),dur:1500+Math.random()*1400}} // un tirage de la roue
 function removeTile(i,c){
-  if(netHost())NET.T.ev("rm",{i:i,c:c,t:Math.round(performance.now())});
+  if(lsOn()){if(netHost()){var st=lsState();NET.T.ev("rm",{i:i,c:c,s:FST,n:NET.n+1,h:lsHash(st),st:st})}lsInput()} // en ligne : le pas, l'empreinte et l'état
   var t=tiles[i][c];t.gone=true;world.removeCollider(t.c,false);sfxRemove();
   marbles.forEach(function(m){
     var q=P(m.b);
     if(!m.arr&&Math.abs(q.x-tcx(i,c))<CW*.5&&q.y>ty(i)-40&&q.y<ty(i)+10)
-      {var v=m.b.linvel();m.b.setLinvel({x:v.x+(Math.random()-.5)*.72,y:v.y},true)}
+      {var v=m.b.linvel();m.b.setLinvel({x:v.x+(grnd()-.5)*.72,y:v.y},true)}
   });
   phase="sim";simT=0;calm=0;ui();
 }
@@ -992,21 +998,15 @@ function bopts(){ // les trous où l'on peut reconstruire une tuile
   for(var i=0;i<NF;i++)for(var c=0;c<NC;c++){var t=tiles[i][c];if(t.gone&&!t.na&&slotFree(i,c))a.push([i,c])}
   return a;
 }
-function buildTile(i,c){ // chez l'hôte (ou en local) : la tuile revient, puis le tour se termine comme après une tuile retirée
-  if(netHost())NET.T.ev("bd",{i:i,c:c,k:wc,t:Math.round(performance.now())});
+function buildTile(i,c){ // la tuile revient, puis le tour se termine comme après une tuile retirée
+  if(lsOn()){if(netHost()){var st=lsState();NET.T.ev("bd",{i:i,c:c,k:wc,s:FST,n:NET.n+1,h:lsHash(st),st:st})}lsInput()}
   tileBack(tiles[i][c],i,c,wc);
   phase="sim";simT=0;calm=0;ui();
 }
 function tileBack(t,i,c,k){t.gone=false;t.col=k;t._off=null;t._on=last;t._wb=null;t.c=box(tcx(i,c),ty(i)+TH/2,TW,TH,"tile",.45,.04);sfxBuild()} // même tuile qu'au départ
-function buildFx(){ // l'annonce : la couleur tirée n'a plus de tuile, on en reconstruit une
-  var p=players[turn],me=!isBot()&&mine(p);
-  bn.style.setProperty("--tc",col(wc));$("#bm").style.backgroundImage="url("+BM[p]+")";
-  $("#bt").innerHTML='<span class="bsub">Plus de tuile '+escH(C[wc].n)+'</span>'+(me?"Reconstruis-en une":escH(pname(p))+" en reconstruit une");
-  bn.classList.remove("run");void bn.offsetWidth;bn.classList.add("run");
-}
 function botBuild(){
   if(over||phase!=="build")return;
-  var b=botBuildChoice();if(b)buildTile(b[0],b[1]);else{phase="sim";simT=0;calm=0;ui()}
+  var b=botBuildChoice();if(b)buildTile(b[0],b[1]);else if(lsOn()){NET.T.ev("pass",{});later(next,1300)}else{phase="sim";simT=0;calm=0;ui()}
 }
 // Le bot reconstruit là où la tuile enlève le plus de points aux adversaires sans gêner ses propres billes. Pour chaque bille,
 // on suit sa chute si on retirait la tuile qui la porte : sous chaque trou, un bumper l'envoie à gauche ou à droite
@@ -1050,8 +1050,7 @@ function gain(m,pts,fl){ // des points pour la chute en cours de la bille (fl : 
 function closeWin(m){ // la chute est finie : ses points × les étages descendus d'affilée vont au joueur de la bille
   if(!m.wo)return;m.wo=false;var x=Math.max(1,m.wf),n=m.wp*x,p=m.p;if(n<=0)return;
   MT.sc[p]=(MT.sc[p]||0)+n;MT.rp[p]=(MT.rp[p]||0)+n;MT.ls[p]=++MT.seq;
-  if(netHost())NET.T.ev("pt",{mi:m.i,b:m.wp,x:x,s:MT.sc[p],t:Math.round(last)});
-  ptsGo(m,m.wp,x,MT.sc[p]);
+  if(!FFW)ptsGo(m,m.wp,x,MT.sc[p]);
 }
 function bumpScore(bh,mh){ // un choc franc sur un bumper d'étage : 1 point (pas deux fois de suite le même bumper)
   var bi=bumpOf[bh];if(bi==null||!BUMPP[bi])return;var m=mByCol[mh];if(!m||m.arr)return;
@@ -1102,16 +1101,20 @@ function winner(){
 }
 function startTurn(){
   SCOREON=true; // les points comptent dès le premier tour (pas pendant la mise en place des billes)
-  if(netHost())NET.T.ev("turn",{turn:turn});
+  if(netHost()){NET.tn=(NET.tn||0)+1;NET.aq=null;NET.sp=spinRoll();NET.sp.tn=NET.tn;NET.sp.dur=Math.round(NET.sp.dur); // le tirage de la roue de ce tour
+    NET.T.ev("turn",{turn:turn,tn:NET.tn,sp:{k:NET.sp.k,t:NET.sp.t,n:NET.sp.n,dur:NET.sp.dur}})}
   phase="turn";ui();
   var p=players[turn];
   bn.style.setProperty("--tc",col(p));$("#bm").style.backgroundImage="url("+BM[p]+")";turnText(p);
   bn.classList.remove("run");void bn.offsetWidth;bn.classList.add("run");pingBadge();
   if(NET)NET.spinQ=null;
-  sfxTurn();later(function(){phase="spin";ui();if(isBot())later(spin,1000);else if(netHost()&&NET.spinQ===turn){NET.spinQ=null;spin()}},2100);
+  sfxTurn();later(function(){if(phase!=="turn")return;phase="spin";ui();if(isBot())later(spin,1000);else if(netHost()&&NET.spinQ===turn){NET.spinQ=null;spin()}},2100);
 }
 function next(){turn=(turn+1)%players.length;layoutWheel();startTurn()}
 function settled(){
+  if(lsOn()){SNAPQ=true; // en ligne : une photo du monde à la fin de chaque chute, puis toutes les 30 pas (voir lsTick)
+    if(NET.host)NET.sset=FST;
+    else{LSET=true;PTW=1;if(phase==="settle")SCOREON=true;else marbles.forEach(closeWin);NET.pumpReq=true;return}} // un invité attend le message turn de l'hôte
   if(phase==="settle"){startTurn();return}
   marbles.forEach(closeWin); // les chutes encore ouvertes sont comptées
   PTW=1;afterPts(function(){PTW=0;if(over)return;var w=winner();if(w)roundEnd(w);else next()}); // la suite attend que les points soient arrivés
@@ -1197,7 +1200,7 @@ function botMove(){
 function end(w,why){if(netHost())NET.T.ev("end",{w:w,why:why||"",sc:MT.sc,ar:MT.ar});var lose=phoneLoses(w);winLose=lose;(lose?sfxLose:sfxWin)();
   over=true;winKey=w;syncScores();ui();SCR="fin";homeOff();pgOff();
   var n=MT.sc[w]||0,pts=fmtPts(n)+" point"+(n>1?"s":""),tie=why==="arr"?"Égalité de points : "+pname(w)+" a mis plus de billes à l’arrivée.":why==="first"?"Égalité de points et de billes : "+pname(w)+" a atteint son score en premier.":"";
-  card.innerHTML='<canvas id="wdc" class="wdot"></canvas><h2>'+(lose?'Défaite…':'Victoire '+escH(deN(pname(w)))+' !')+'</h2><p class="sub">'+escH((lose?pname(w)+" gagne avec ":"Avec ")+pts+"."+(tie?" "+tie:""))+'</p>'+(NET&&NET.on?'<div id="rel"></div><p class="osub" id="rest"></p><button class="btn go" id="ore"><span class="sh"></span>Rejouer</button><button class="btn go" id="oquit">Quitter</button>':standHTML(false)+'<button class="btn go pulse" id="again"><span class="sh"></span>Rejouer</button><button class="btn go" id="tomenu">Changer les joueurs</button>');if(NET&&NET.on)reInit();
+  card.innerHTML='<canvas id="wdc" class="wdot"></canvas><h2>'+(lose?'Défaite…':'Victoire '+escH(deN(pname(w)))+' !')+'</h2><p class="sub">'+escH((lose?pname(w)+" gagne avec ":"Avec ")+pts+"."+(tie?" "+tie:""))+'</p>'+(NET&&NET.on?'<div id="rel"></div><p class="osub" id="rest"></p><button class="btn go" id="ore"><span class="sh"></span>Rejouer</button><button class="btn go" id="oquit">Quitter</button>':standHTML(false)+'<button class="btn go pulse" id="again"><span class="sh"></span>Rejouer</button><button class="btn go" id="tomenu">Retour au salon</button><button class="btn go" id="tohome">Quitter le salon</button>');if(NET&&NET.on)reInit();
   card.classList.add("wincard");card.classList.remove("cin","cin2");clearTimeout(WINT);
   if(lose){card.style.opacity="";modal.hidden=false;if(!RM)card.classList.add("cin2");return} // la défaite : ni feu d'artifice ni lumière, la fenêtre arrive simplement
   card.style.opacity=RM?"":"0";modal.hidden=false;startFireworks(w); // le feu d'artifice part des billes gagnantes
@@ -1216,8 +1219,8 @@ function menu(){ // le salon (jeu local) : une page complète
 card.addEventListener("input",function(e){var t=e.target;if(t.id==="onm"){ONM=t.value;try{localStorage.setItem("bizbille-nom-en-ligne",ONM)}catch(_){}netName();return}if(t.id==="ocode"){var v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(v!==t.value)t.value=v;return}if(t.classList&&t.classList.contains("nm")&&t.dataset.s){NM["s"+t.dataset.s]=t.value;try{localStorage.setItem("bizbille-noms",JSON.stringify(NM))}catch(_){}}});
 // la bille d'une place entre ses deux flèches (on : les flèches marchent)
 function mbStyle(k){return (BM[k]?"background-image:url("+BM[k]+")":"background:"+col(k))+";color:"+col(k)}
-function seatPick(i,k,on){var a=function(d){return '<button class="ca'+(on?'':' hid')+'" data-s="'+i+'" data-d="'+d+'" aria-label="'+(d<0?'Couleur précédente':'Couleur suivante')+'"'+(on?'':' tabindex="-1" disabled')+'><svg viewBox="0 0 12 20" aria-hidden="true"><path d="'+(d<0?'M8.5 3.5 2.5 10l6 6.5':'M3.5 3.5 9.5 10l-6 6.5')+'"/></svg></button>'};
-  return a(-1)+'<i class="mb" data-k="'+k+'" style="'+mbStyle(k)+'" title="'+escH(C[k].n)+'"></i>'+a(1)}
+function seatPick(i,k,on,crown){var a=function(d){return '<button class="ca'+(on?'':' hid')+'" data-s="'+i+'" data-d="'+d+'" aria-label="'+(d<0?'Couleur précédente':'Couleur suivante')+'"'+(on?'':' tabindex="-1" disabled')+'><svg viewBox="0 0 12 20" aria-hidden="true"><path d="'+(d<0?'M8.5 3.5 2.5 10l6 6.5':'M3.5 3.5 9.5 10l-6 6.5')+'"/></svg></button>'};
+  return a(-1)+(crown?'<span class="mbc">':'')+'<i class="mb" data-k="'+k+'" style="'+mbStyle(k)+'" title="'+escH(C[k].n)+'"></i>'+(crown?'<b class="crw" aria-label="hôte"></b></span>':'')+a(1)} // crown : la couronne de l'hôte, posée sur la bille
 function roundBtns(r,on){return [1,3,5].map(function(n){return '<button class="btn rb'+(r===n?' on':'')+'" data-r="'+n+'"'+(on?'':' disabled')+' aria-pressed="'+(r===n)+'">'+n+'</button>'}).join("")}
 function seatArrow(i,d){ // une flèche : la place prend la couleur suivante (ou précédente) qui est libre
   if(NET&&NET.on){netSeatArrow(i,d);return}
@@ -1254,13 +1257,14 @@ card.addEventListener("click",function(e){
   else if(t.id==="ojoin")onlineJoin();
   else if(t.id==="oready")netReady();
   else if(t.id==="oleave")leaveAsk();
-  else if(t.id==="pquit")localQuitAsk();
+  else if(t.id==="pquit")localQuit(); // la fenêtre de la porte a déjà posé la question
   else if(t.id==="hstop")hostStopAsk();
   else if(t.id==="hclose")leaveAsk();
   else if(t.id==="ore")reToggle();
   else if(t.id==="oquit")leaveAsk();
 
   else if(t.id==="tomenu")menu();
+  else if(t.id==="tohome")home(); // fin de partie locale : retour à l'accueil
   else if(t.id==="back"){modal.hidden=true;SCR="jeu"}
 });
 cv.addEventListener("pointerdown",function(e){
@@ -1271,16 +1275,16 @@ cv.addEventListener("pointerdown",function(e){
   var c=Math.round((vx-tcx(i,0))/CW);
   if(c<0||c>=NC||Math.abs(vy-ty(i)-TH/2)>50)return;
   var t=tiles[i][c];
-  if(phase==="build"){if(t.gone&&!t.na&&slotFree(i,c)){if(NET&&NET.on&&!NET.host)netAct({a:"build",i:i,c:c});else buildTile(i,c)}return}
-  if(!t.gone&&t.col===wc&&isOpt(i,c)){if(NET&&NET.on&&!NET.host)netAct({a:"pick",i:i,c:c});else removeTile(i,c)}
+  if(phase==="build"){if(t.gone&&!t.na&&slotFree(i,c)){if(NET&&NET.on&&!NET.host)lsMine("build",i,c);else buildTile(i,c)}return}
+  if(!t.gone&&t.col===wc&&isOpt(i,c)){if(NET&&NET.on&&!NET.host)lsMine("pick",i,c);else removeTile(i,c)}
 });
 // Toucher la roue : elle part dès que le doigt se pose (pointerdown), sans attendre qu'il se lève ; le clic reste pour le clavier.
-// Chez un invité, l'hôte fait le tirage : la roue part tout de suite quand même (preSpin), puis ralentit vers la couleur tirée.
+// Chez un invité, la roue part tout de suite vers le tirage que l'hôte a décidé au début du tour (lsSpinMine).
 var WTAP=0;
 function wheelTap(){
   if(isBot()||!players||over||!mine(players[turn]))return;
   var now=performance.now();if(now-WTAP<600)return;WTAP=now; // un seul départ par toucher
-  if(NET&&NET.on&&!NET.host){if((phase==="spin"||phase==="turn")&&!PSPIN){netAct({a:"spin"});preSpin();ui()}return}
+  if(NET&&NET.on&&!NET.host){if((phase==="spin"||phase==="turn")&&!NET.spun&&NET.sp&&NET.sp.tn===NET.tn)lsSpinMine();return}
   if(phase==="spin")spin();
 }
 $("#ww").addEventListener("click",wheelTap);
@@ -1301,6 +1305,7 @@ function netSpinFx(d){ // la roue d'un invité suit le tirage de l'hôte, en ava
   wheel.style.transition="none";wheel.style.transform="rotate("+cur+"deg)";void wheel.offsetWidth;
   wheel.style.transition="transform "+Math.round(dur)+"ms "+ez;wheel.style.transform="rotate("+tgt+"deg)";rot=tgt;sfxTicks(tgt-cur,dur)}
 $("#menu").addEventListener("click",pauseCard);
+$("#suc").addEventListener("click",function(){dlg('<h2>Succès</h2><p class="osub">Fonctionnalité à venir.</p><button class="btn go" id="dlgok">OK</button>',"info")}); // les succès : à venir
 
 function stuckOver(m){
   var q=P(m.b);
@@ -1336,14 +1341,14 @@ function step(dt){
     if(m.wo){if(speed(m.b)<.3){if(++m.st>=40)closeWin(m)}else m.st=0}
   });
   na.forEach(function(m){if(SCOREON&&!over){var lv=floorOf(m.q.y);for(var L=m.dp+1;L<=Math.min(lv,NF-1);L++)gain(m,10,1);m.dp=Math.max(m.dp,lv);gain(m,100);closeWin(m)} // l'arrivée : 100 points, la chute est finie
-    m.arr=true;m.at=arrSeq++;ch=true;m.c.setCollisionGroups(G_ARRIVEE);sfxArrive();if(netHost())NET.T.ev("arr",{mi:m.i,at:m.at,t:Math.round(last)})});
+    m.arr=true;m.at=arrSeq++;ch=true;m.c.setCollisionGroups(G_ARRIVEE);if(!FFW)sfxArrive()});
   if(ch)ui();
   if((phase==="sim"||phase==="settle")&&!PTW){
     simT+=dt;calm=mx<.3?calm+1:0;
     if(simT>900&&calm>35){
       var jam=marbles.filter(function(m){return !m.arr&&(stuckOver(m)||perched(m))});
       if(!jam.length||simT>15000){simT=0;calm=0;settled()}
-      else if(calm%60===0)jam.forEach(function(m){var v=m.b.linvel();m.b.setLinvel({x:v.x+(Math.random()<.5?-1:1)*.45*(.6+Math.random()*.8),y:v.y+.15},true)});
+      else if(calm%60===0)jam.forEach(function(m){var v=m.b.linvel();m.b.setLinvel({x:v.x+(grnd()<.5?-1:1)*.45*(.6+grnd()*.8),y:v.y+.15},true)});
     }else if(simT>15000){simT=0;calm=0;settled()}
   }
 }
@@ -1666,7 +1671,7 @@ function phoneLoses(w){return NET&&NET.on?w!==NET.me:roles[w]==="bot"} // en lig
 // partie normale. Les autres rejoignent avec un code : ils reçoivent la position des billes et les événements (tours, roue,
 // cases retirées, arrivées, fin), et n'envoient que leurs propres coups. Firebase sert de facteur entre les téléphones.
 var FB_CONFIG={"databaseURL":"https://bizbille-default-rtdb.firebaseio.com","projectId":"bizbille"}; // la configuration Firebase du projet (remplie quand le projet existe)
-var FB_SDK="fb/",FB_CDN="https://cdn.jsdelivr.net/npm/firebase@13.5.1/"; // les fichiers Firebase : dans l'application, sinon sur internet
+var FB_SDK="fb/",FB_CDN=FB_SDK; // les fichiers Firebase : dans l'application, sinon sur internet
 var NET=null;
 var ONM="";try{ONM=localStorage.getItem("bizbille-nom-en-ligne")||""}catch(e){}
 function netId(){var v="";try{v=localStorage.getItem("bizbille-id")||""}catch(e){}
@@ -1746,7 +1751,7 @@ function netOpen(asHost,code){
        awayT:{},away:{},spinQ:null,heard:performance.now(),hearLast:0,hearT:null,hwd:false,hwT:null,unseatT:null,turnT:null};
   if(asHost){NET.me="red";HOSTK="red";NET.seats.red={t:"h",id:id,n:nm,r:false}}else NET.hearT=setInterval(netHear,1000);
   return T.open(code,{id:id,n:nm,h:asHost},{ev:netEv,st:netSt,mem:netMem}).then(function(){
-    if(asHost)netSeats();else T.ev("join",{n:nm,nonce:NET.nonce,v:GAME_VERSION});
+    if(asHost)netSeats();else T.ev("join",{n:nm,nonce:NET.nonce,v:GAME_VERSION,e:ENG});
   });
 }
 function netClose(){if(!NET)return;Object.keys(NET.awayT||{}).forEach(function(k){clearTimeout(NET.awayT[k])});clearInterval(NET.hearT);clearTimeout(NET.hwT);clearTimeout(NET.unseatT);clearTimeout(NET.turnT);PSPIN=null;if(DLGK==="hw")dlgClose();
@@ -1806,28 +1811,22 @@ function hostLob(from,d){
 }
 function netAct(d){if(NET&&NET.T)NET.T.ev("act",d)}
 function netPh(){if(!netHost())return;var s=phase+"|"+turn+"|"+wc;if(s===NET.lastPh)return;NET.lastPh=s;NET.T.ev("ph",{phase:phase,turn:turn,wc:wc})}
-function netRec(e){if(NET&&NET.hits.length<32)NET.hits.push(e)}
-function netHit(bh,mh,rv){var m=mByCol[mh];if(!m)return;var bi=bumpOf[bh];
-  if(bi!=null){netRec(["b",bi,m.i,+rv.toFixed(2)]);return}
-  if(kinds[bh]==="tile")for(var i=0;i<NF;i++)for(var c=0;c<NC;c++){var t=tiles[i][c];if(t.c&&!t.gone&&t.c.handle===bh){netRec(["t",i,c,+rv.toFixed(2)]);return}}}
-
 // --- ce qui arrive par le facteur ---
 // Les messages passent par rooms/CODE/e (une liste où chacun ajoute) ; chacun = {f : qui l'envoie, k : la sorte, d : le contenu en JSON}.
 //   invité → hôte   : join (je veux entrer : nom, version du jeu, nonce), lob (mon nom, « Prêt », ma couleur c),
-//                     act (un coup : spin = tourner la roue, pick = retirer la tuile i,c, build = reconstruire au trou i,c ;
-//                          re = je veux rejouer),
+//                     act (un coup : spin = tourner la roue, pick = retirer la tuile i,c, build = reconstruire au trou i,c,
+//                          avec tn = le tour, s = le pas de physique, n = le numéro du coup ; re = je veux rejouer),
 //                     bye (je quitte pour de bon)
 //   hôte → invités  : welcome / nope (la réponse à join), seat (les places du salon : ord = leurs couleurs dans l'ordre,
 //                     seats = qui y est, rounds = le nombre de manches), start (une manche commence : plateau, ordre,
 //                     scores mt),
-//                     turn, ph (phase, tour, couleur), spin (la roue tourne), pass (tour passé), rm (tuile retirée),
-//                     bd (tuile reconstruite : i, c, couleur k),
-//                     arr (bille arrivée), pt (une chute finie : points b × combo x, nouveau total s), rend (fin de manche),
+//                     turn (le tour : joueur, numéro tn, tirage de la roue sp), ph (phase, tour, couleur), spin (la roue
+//                     tourne), pass (tour passé), rm / bd (tuile retirée / reconstruite : i, c, couleur k, au pas s, coup n,
+//                     empreinte h et état st), fix (ton coup est refusé : voici l'état), rend (fin de manche),
 //                     left (un joueur est parti, un bot le remplace), end (la fin : gagnant, départage why, scores),
 //                     re / rs (la revanche), stop (tout le monde retourne au salon d'attente), close (le salon ferme),
 //                     away (un joueur est hors ligne / revenu à temps), back (il est revenu et reprend sa place après un bot)
-// Les « photos » des billes passent à part, dans rooms/CODE/s (remplacée à chaque envoi, avec w : les chutes en cours et leurs
-// points, pour les compteurs) ; les présents sont dans rooms/CODE/m.
+// Le signe de vie de l'hôte (deux fois par seconde) passe à part, dans rooms/CODE/s ; les présents sont dans rooms/CODE/m.
 // L'hôte vérifie tout ce qu'il reçoit (c'est bien le tour de ce joueur, la tuile est permise…) : un invité ne peut pas tricher,
 // et un invité n'écoute que l'hôte (NET.hid, appris dans le message welcome).
 function netEv(from,k,d){
@@ -1853,21 +1852,10 @@ function netEv(from,k,d){
   if(k==="stop"){netToLobby();return}
   if(k==="re"){NET.re=(d&&d.st)||{};NET.reEnd=d&&d.cd?performance.now()+d.cd:0;reView();return}
   if(k==="rs"){if(((d&&d.keep)||[]).indexOf(NET.id)<0)netGone("La partie a recommencé sans toi.");else NET.re=null;return}
-  if(!NET.live||!tiles)return;
-  if(k==="turn"){netEvq();preSpinStop();turn=d.turn;layoutWheel();phase="turn";ui();afterPts(netTurnFx,1200); // l'annonce attend nos points
-    var tt=turn,me1=NET;clearTimeout(NET.turnT);NET.turnT=setTimeout(function(){if(NET===me1&&NET.live&&phase==="turn"&&turn===tt){phase="spin";ui()}},2000)}
-  else if(k==="ph"){var wasB=phase==="build",wasP=phase==="pick";turn=d.turn;wc=d.wc;phase=d.phase;ui();if(phase==="build"&&!wasB&&C[wc])buildFx();
-    if(phase==="pick"&&!wasP&&C[wc]){var fi=forceInfo();if(fi.n)forceFx(fi)}}
-  else if(k==="spin"){phase="wheel";wc=d.wc;netSpinFx(d);ui()}
-  else if(k==="pass"){txt.textContent="Aucune tuile "+C[wc].n+" : tour passé"}
-  else if(k==="rm"){if(netLate(d)&&players[turn]!==NET.me)NET.evq.push({t:d.t,k:k,d:d});else netEvApply(k,d)} // la tuile qu'on vient de choisir disparaît tout de suite
-  else if(k==="arr"){if(netLate(d))NET.evq.push({t:d.t,k:k,d:d});else netEvApply(k,d)}
-  else if(k==="bd")netEvApply(k,d) // une tuile reconstruite : rien ne bouge, elle apparaît tout de suite
-  else if(k==="pt"){if(netLate(d))NET.evq.push({t:d.t,k:k,d:d});else netEvApply(k,d)} // des points gagnés : ils s'envolent au bon moment
-  else if(k==="rend"){netEvq();netMT(d);over=true;roundCard(K.indexOf(d.by)>=0?d.by:players[turn])} // fin de manche
-  else if(k==="left"){roles[d.k]="bot";delete NET.away[d.k];ui()}
-  else if(k==="back"){roles[d.k]="human";delete NET.away[d.k];ui()} // il est revenu : il reprend sa place
-  else if(k==="end"){netEvq();netMT(d);end(d.w,d.why==="arr"||d.why==="first"?d.why:"")}
+  if(!NET.live)return;
+  if(k==="left"){roles[d.k]="bot";delete NET.away[d.k];ui();return}
+  if(k==="back"){roles[d.k]="human";delete NET.away[d.k];ui();return} // il est revenu : il reprend sa place
+  if(k==="turn"||k==="ph"||k==="spin"||k==="pass"||k==="rm"||k==="bd"||k==="fix"||k==="rend"||k==="end"){NET.q.push({k:k,d:d});lsPump()} // la partie : dans l'ordre (lsPump)
 }
 function turnText(p){ // « Tour de … », avec « Manche 2 / 3 » au premier tour d'une manche
   var bt=$("#bt");if(RNDB&&MT.R>1){bt.innerHTML='<span class="bsub">Manche '+MT.r+' / '+MT.R+'</span>Tour '+escH(deN(pname(p)))}else bt.textContent="Tour "+deN(pname(p));RNDB=false}
@@ -1879,6 +1867,7 @@ function hostJoin(from,d){
   if(d.v!==GAME_VERSION){var old=vcmp(d.v,GAME_VERSION)<0;
     NET.T.ev("nope",{id:from,nonce:d.nonce,why:old?"Ton jeu n’est pas à jour (l’hôte a la version "+GAME_VERSION+"). Ferme le jeu et rouvre-le pour le mettre à jour.":"L’hôte a une version plus ancienne du jeu ("+GAME_VERSION+"). Il doit fermer et rouvrir son jeu pour le mettre à jour."});
     if(!old)updCheck(true);return}
+  if(d.e!==ENG){NET.T.ev("nope",{id:from,nonce:d.nonce,why:"Pour jouer en ligne, installe la nouvelle appli Android (bizbille.apk, sur la page GitHub du jeu)."});return}
   if(NET.live){NET.T.ev("nope",{id:from,nonce:d.nonce,why:"La partie a déjà commencé."});return}
   var k=null,n=String(d.n||"").trim().slice(0,14);
   NET.ord.forEach(function(q){var s=NET.seats[q];if(!k&&s&&s.t==="h"&&s.id===from)k=q}); // déjà assis (il revient)
@@ -1893,9 +1882,12 @@ function hostAct(from,d){
   if(d&&d.a==="re"){hostRe(from,d);return}
   if(!NET.live||over||!players)return;var k=null;NET.ord.forEach(function(q){var s=NET.seats[q];if(s&&s.t==="h"&&s.id===from)k=q});
   if(!k||players[turn]!==k)return; // seulement le joueur dont c'est le tour
-  if(d.a==="spin"){if(phase==="spin")spin();else if(phase==="turn")NET.spinQ=turn} // touché un peu tôt : la roue partira à la fin de l'annonce
-  else if(d.a==="pick"&&phase==="pick"&&okIC(d)){var t=tiles[d.i]&&tiles[d.i][d.c];if(t&&!t.gone&&t.col===wc&&isOpt(d.i,d.c))removeTile(d.i,d.c)}
-  else if(d.a==="build"&&phase==="build"&&okIC(d)){var t2=tiles[d.i]&&tiles[d.i][d.c];if(t2&&t2.gone&&!t2.na&&slotFree(d.i,d.c))buildTile(d.i,d.c)}
+  if(d.tn!==NET.tn)return; // un message d'un autre tour
+  if(d.a==="spin"){if(phase==="spin")spin();else if(phase==="turn"){phase="spin";spin()}} // il a déjà touché sa roue : la nôtre part aussi, sans attendre la fin de l'annonce
+  else if((d.a==="pick"||d.a==="build")&&okIC(d)&&typeof d.s==="number"&&d.s%1===0&&d.s>=0&&d.n===NET.n+1){
+    if(phase==="pick"||phase==="build")lsGuest(d,from);
+    else if(phase==="turn"||phase==="spin"||phase==="wheel"){NET.aq={d:d,from:from,tn:NET.tn};if(phase!=="wheel"){phase="spin";spin()}} // notre roue tourne encore : son coup sera refait à l'arrêt
+  }
 }
 function hostStart(){
   var n=NET.ord.filter(function(k){return NET.seats[k]&&NET.seats[k].t==="h"}).length,e=$("#oerr");
@@ -1906,7 +1898,8 @@ function hostStart(){
   NET.live=true;NET.lastPh="";newMatch(NET.rounds);
 }
 function netMT(d){ // chez un invité : les scores envoyés par l'hôte (des nombres seulement)
-  ["sc","rp","ar"].forEach(function(f){var o=d[f];if(!o||typeof o!=="object")return;var c={};K.forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)c[k]=v});MT[f]=c});
+  ["sc","rp","ar","ls"].forEach(function(f){var o=d[f];if(!o||typeof o!=="object")return;var c={};K.forEach(function(k){var v=+o[k];if(isFinite(v)&&v>=0)c[k]=v});MT[f]=c});
+  if(typeof d.seq==="number"&&isFinite(d.seq)&&d.seq>=0)MT.seq=d.seq|0;
   if(d.r>=1&&d.r<=5)MT.r=d.r|0;if(d.R===1||d.R===3||d.R===5)MT.R=d.R;
 }
 function netClientStart(d){
@@ -1915,7 +1908,7 @@ function netClientStart(d){
   NET.re=null;NET.reEnd=0;
   if(okSeats(d.ord))NET.ord=d.ord.slice();
   var mt=d.mt&&typeof d.mt==="object"?d.mt:{};MT={R:1,r:1,sc:{},rp:{},ar:{},ls:{},seq:0,t0:0};netMT(mt);if(mt.r===1||!mt.r){DSC={};DSA={}} // une nouvelle partie, ou la manche suivante
-  roles=d.roles;NET.names=d.names||{};NET.live=true;NET.buf=[];NET.offs=[];NET.off=null;NET.clk=null;NET.evq=[];NET.delT=150;NET.pending=null;
+  roles=d.roles;NET.names=d.names||{};NET.live=true;NET.q=[];NET.qt=0;NET.tn=0;NET.sp=null;NET.spun=false;NET.pending=null;
   newGame(d);
 }
 // --- qui est là : chacun s'annonce dans le salon ; Firebase retire celui dont la connexion coupe ---
@@ -1959,7 +1952,7 @@ function netDrop(k){ // le joueur n'est pas revenu à temps, ou il est parti pou
   netSeats();if(NET.re)reCheck();
 }
 function hostBye(from){NET.ord.forEach(function(k){var s=NET.seats[k];if(s&&s.t==="h"&&s.id===from)netDrop(k)})} // un invité est parti pour de bon
-// Un invité surveille l'hôte : en partie, l'hôte envoie au moins deux photos par seconde. S'il se tait plus de 4 s (son appli est
+// Un invité surveille l'hôte : en partie, l'hôte envoie un signe de vie deux fois par seconde. S'il se tait plus de 4 s (son appli est
 // passée en arrière-plan, sa connexion a coupé…), la fenêtre « En attente de l'hôte… » l'explique ; elle se ferme dès qu'il revient.
 function netHear(){if(!NET||NET.host)return;var now=performance.now();
   if(NET.hearLast&&now-NET.hearLast>3000)NET.heard=now; // c'est nous qui étions en arrière-plan : on ne compte pas ce temps-là
@@ -1970,89 +1963,199 @@ function netHostAway(){if(!NET||NET.host||DLGK==="hw"||!dlgw.hidden)return; // u
   NET.hwd=true;dlg('<h2>En attente de l’hôte…</h2><p class="osub">La partie reprendra dès son retour.</p><button class="btn go" id="hwq">Quitter le salon</button>',"hw")}
 function netHostBack(){if(!NET)return;NET.hwd=false;if(DLGK==="hw")dlgClose()}
 // --- les positions des billes : l'hôte les envoie, les autres les rejouent avec un léger retard, en douceur ---
-// L'hôte calcule seul la physique. À chaque image, s'il est temps, il envoie aux invités une « photo » de la partie :
-// t = son horloge (ms), m = [x×10, y×10, angle×1000] de chaque bille, f = angle×1000 de chaque trappe,
-// h = les chocs depuis la dernière photo (pour les éclats et les sons), v = 1 si quelque chose bouge.
-var NET_SEND_MOVE=45,NET_SEND_IDLE=500; // ms entre deux photos : en mouvement (≈ 20 par seconde, assez pour voir les rebonds), au repos
-function netFrame(t){
-  if(!netHost()||!marbles)return;
-  var moving=phase==="sim"||phase==="settle"||marbles.some(function(m){return speed(m.b)>.01}); // même les billes qui roulent encore dans les arrivées
-  if(t-NET.lastSent<(moving?NET_SEND_MOVE:NET_SEND_IDLE))return;NET.lastSent=t;
-  var mm=[],ff=[];marbles.forEach(function(m){var q=P(m.b);mm.push(Math.round(q.x*10),Math.round(q.y*10),Math.round(m.b.rotation()*1000))});
-  flaps.forEach(function(f){ff.push(Math.round(f.b.rotation()*1000))});
-  var ww=[];marbles.forEach(function(m){if(m.wo&&m.wp>0)ww.push(m.i,m.wp,m.wf)}); // les chutes en cours : bille, points, étages
-  NET.T.st({t:Math.round(t),m:mm,f:ff,h:NET.hits,w:ww,v:moving?1:0});NET.hits=[];
+// --- En ligne : chaque téléphone calcule lui-même les billes (lockstep) ---
+// Tous les téléphones ont le même moteur physique, déterministe (le même calcul au bit près, sur Android comme sur iPhone),
+// partent du même plateau (message start : tuiles, billes, graine GS des petites poussées) et font les mêmes coups au même
+// pas de physique : chacun voit donc exactement la même partie, avec sa propre physique, aussi fluide que chez l'hôte.
+// Seules les décisions passent par le réseau :
+//   · le tirage de la roue, décidé par l'hôte au début du tour (message turn) : la roue de celui qui joue part dès qu'il la touche ;
+//   · la tuile retirée ou reconstruite (rm, bd), avec s = le pas de physique où c'est arrivé (compté depuis le coup précédent :
+//     FST), n = le numéro du coup, h = l'empreinte de l'état à ce pas (lsHash) et st = cet état (lsState).
+// Celui qui joue voit sa tuile disparaître tout de suite ; l'hôte, puis les autres, refont le même coup au même pas s :
+//   · s pas encore atteint : on attend ce pas (NET.pin, fait par lsTick) ;
+//   · s déjà passé : on revient à la dernière photo du monde (SNAP : une à la fin de chaque chute, puis toutes les 30 pas tant
+//     qu'on attend un coup), on refait les pas jusqu'à s, le coup, puis les pas jusqu'à maintenant, vite et sans bruit (lsAt) ;
+//     les billes glissent en douceur de l'ancienne place à la nouvelle (m.ex, m.ey).
+// Pas la même empreinte que l'hôte (ne devrait jamais arriver) : on reprend son état (lsAdopt).
+// L'hôte reste l'arbitre : il vérifie chaque coup (c'est bien ton tour, la tuile est permise à ce pas-là), refuse un coup
+// impossible (message fix : l'invité revient à l'état d'avant son coup et rejoue), et annonce les tours, les manches et la fin.
+// Il envoie aussi un signe de vie deux fois par seconde (rooms/CODE/s), pour la fenêtre « En attente de l'hôte ».
+var FST=0,LSET=false,SNAP=[],SNAPQ=false,FFW=false,GS=1,NET_BEAT=500;
+function lsOn(){return !!(NET&&NET.on&&NET.live)}
+function grnd(){GS=GS+0x6D2B79F5|0;var t=Math.imul(GS^GS>>>15,1|GS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296} // le hasard de la physique
+function lsTick(){ // après chaque pas : une photo si c'est le moment ; le coup attendu s'il tombe sur ce pas
+  if(!over&&(SNAPQ||SNAP.length&&FST-SNAP[SNAP.length-1].s>=30)){SNAPQ=false;lsSnap()}
+  if(NET&&NET.pin&&FST===NET.pin.s){var f=NET.pin.f;NET.pin=null;f();NET.pumpReq=true}
 }
-// Chez un invité, les photos arrivent avec un délai qui varie (Wi-Fi, données mobiles…). Pour que les billes glissent
-// sans à-coups, l'invité montre la partie avec un petit retard (NET.delT) : il a ainsi presque toujours déjà reçu la photo
-// suivante et passe en douceur de l'une à l'autre. Ce retard s'ajuste tout seul : il suit l'irrégularité du réseau
-// mesurée sur les dernières photos. L'horloge d'affichage (NET.clk, en temps de l'hôte) avance au rythme réel,
-// jusqu'à 15 % plus vite ou plus lentement pour suivre ce retard : elle ne saute jamais, les billes non plus.
-var NET_DEL_MIN=90,NET_DEL_MAX=600,NET_EXTRA=120; // retard minimum et maximum (ms) ; prolongement permis quand une photo tarde
-function netSt(d){ // une photo reçue de l'hôte
-  if(!NET||NET.host||!NET.live||!d||typeof d.t!=="number"||!isFinite(d.t)||!Array.isArray(d.m))return; // message mal formé : ignoré
-  NET.heard=performance.now();if(NET.hwd&&!NET.hwT)netHostBack();
-  var now=performance.now(),L=NET.offs,i,mn=Infinity;
-  L.push(now-d.t);if(L.length>80)L.shift();
-  for(i=0;i<L.length;i++)if(L[i]<mn)mn=L[i];
-  NET.off=mn; // l'écart entre les horloges des deux téléphones + le trajet le plus rapide observé
-  var J=L.map(function(x){return x-mn}).sort(function(a,b){return a-b}),j95=J[Math.floor(.95*(J.length-1))];
-  NET.delT=Math.max(NET_DEL_MIN,Math.min(NET_DEL_MAX,j95+80)); // le retard voulu : irrégularité du réseau + écart entre deux photos + marge
-  var B=NET.buf;if(B.length&&d.t<=B[B.length-1].t)return; // en double ou arrivée dans le désordre
-  B.push({t:d.t,m:d.m,f:Array.isArray(d.f)?d.f:[],h:Array.isArray(d.h)?d.h:[],w:Array.isArray(d.w)?d.w:[],v:!!d.v,done:false});
-  while(B.length>2&&NET.clk!=null&&B[1].t<NET.clk-3000)B.shift(); // quelques secondes d'historique suffisent
-  if(B.length>300)B.shift();
+function lsSnap(){try{SNAP.push({s:FST,w:world.takeSnapshot(),j:lsJS()});if(SNAP.length>16)SNAP.splice(1,1)}catch(e){}} // la première (fin de la chute) reste
+function lsJS(){ // ce qui compte pour la suite, côté jeu (le reste est dans la photo du monde)
+  return {P:PSTEP,a:arrSeq,g:GS,sT:simT,ca:calm,sc:JSON.stringify([MT.sc,MT.rp,MT.ls,MT.seq]),
+    m:marbles.map(function(m){return [m.arr,m.at,m.dp,m.wo,m.wp,m.wf,m.st,m.touch,JSON.stringify(m.bh)]}),
+    t:tiles.map(function(r){return r.map(function(t){return [t.gone,t.col,t.c&&!t.gone?t.c.handle:-1]})})};
 }
-function netApply(){ // à chaque image : place les billes et les trappes à l'instant NET.clk
-  if(!NET||NET.host||!NET.live||!marbles||!NET.buf.length||NET.off==null)return;
-  var now=performance.now(),B=NET.buf,tgt=now-NET.off-NET.delT,lastF=B[B.length-1],i;
-  if(NET.clk==null||Math.abs(tgt-NET.clk)>1500)NET.clk=tgt; // au départ, ou après une longue pause (appli en arrière-plan) : on se cale d'un coup
-  else{var e=tgt-NET.clk;NET.clk+=Math.min(100,now-NET.cnow)*(1+Math.max(-.15,Math.min(.15,e/400)))} // sinon on rattrape le retard voulu en douceur
-  NET.cnow=now;
-  if(lastF.v&&NET.clk>lastF.t+NET_EXTRA)NET.clk=lastF.t+NET_EXTRA; // ça bouge et la photo suivante tarde : on ne devine pas plus de 120 ms
-  var rt=NET.clk,a=null,b=null,pa=null;
-  for(i=0;i<B.length;i++){if(B[i].t<=rt){pa=a;a=B[i]}else{b=B[i];break}}
-  for(i=0;i<B.length&&B[i].t<=rt;i++)if(!B[i].done){B[i].done=true;netHits(B[i].h)} // les chocs (éclats, sons) au moment où on les voit
-  netEvq(rt); // les tuiles retirées et les arrivées aussi
-  if(!a){a=B[0];b=null;pa=null}
-  marbles.forEach(function(m){m.dwo=false}); // les compteurs des chutes en cours, à l'instant montré
-  if(a.w)for(i=0;i+2<a.w.length;i+=3){var wm=marbles[a.w[i]];if(wm&&!(wm.dct>=a.t)){wm.dwo=true;wm.dwp=Math.max(0,+a.w[i+1]||0);wm.dwf=Math.max(0,+a.w[i+2]||0)}}
-  // i : entre deux photos (le cas normal) ; x : la photo suivante tarde, on prolonge le mouvement ; h : on tient la position
-  var mode=b?"i":(a.v&&pa?"x":"h"),u=0,span=1,ex=0,o=null;
-  if(mode==="i"){o=b;span=Math.max(1,b.t-a.t);u=Math.max(0,Math.min(1,(rt-a.t)/span))}
-  else if(mode==="x"){o=pa;span=Math.max(1,a.t-pa.t);ex=Math.min(NET_EXTRA,Math.max(0,rt-a.t))/span}
-  var dt=Math.min(100,now-(NET.anow||now)),keep=Math.exp(-dt/70);NET.anow=now;
-  marbles.forEach(function(m,j){var k=j*3,x=+a.m[k],y=+a.m[k+1],r=+a.m[k+2],vx=0,vy=0;if(!isFinite(x)||!isFinite(y)||!isFinite(r))return;
-    x/=10;y/=10;r/=1000;
-    if(o){var x2=+o.m[k]/10,y2=+o.m[k+1]/10,r2=+o.m[k+2]/1000;
-      if(isFinite(x2)&&isFinite(y2)&&isFinite(r2)){var dr=o===b?r2-r:r-r2;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;
-        if(o===b){vx=(x2-x)/span*1000;vy=(y2-y)/span*1000;x+=(x2-x)*u;y+=(y2-y)*u;r+=dr*u}
-        else{vx=(x-x2)/span*1000;vy=(y-y2)/span*1000;x+=(x-x2)*ex;y+=(y-y2)*ex;r+=dr*ex}}}
-    // après un prolongement ou une attente, la bille rejoint sa vraie place en douceur (70 ms) au lieu de sauter
-    if(m.nm&&m.nm!=="i"&&mode==="i"){var dx0=m.nx-x,dy0=m.ny-y;if(dx0*dx0+dy0*dy0<1600){m.ex=dx0;m.ey=dy0}}
-    m.ex=(m.ex||0)*keep;m.ey=(m.ey||0)*keep;if(Math.abs(m.ex)<.05)m.ex=0;if(Math.abs(m.ey)<.05)m.ey=0;
-    var px=x+m.ex,py=y+m.ey;m.nm=mode;m.nx=px;m.ny=py;
-    m.b.setTranslation({x:px/S,y:py/S},false);m.b.setRotation(r,false);m.b.setLinvel({x:vx/S,y:vy/S},false);m.pv=m.b.linvel()});
-  flaps.forEach(function(f,j){var r=+a.f[j];if(!isFinite(r))return;r/=1000;if(mode==="i"&&isFinite(+b.f[j]))r+=(b.f[j]/1000-r)*u;f.b.setRotation(r,false)});
+function lsRestore(sn){ // le monde et le jeu reviennent à la photo sn
+  var w=null;try{w=RAPIER.World.restoreSnapshot(sn.w)}catch(e){}if(!w)return false;
+  try{world.free()}catch(e){}world=w;
+  ground=world.getRigidBody(ground.handle);
+  marbles.forEach(function(m){m.b=world.getRigidBody(m.b.handle);m.c=world.getCollider(m.c.handle)});
+  flaps.forEach(function(f){f.b=world.getRigidBody(f.b.handle);f.c=world.getCollider(f.c.handle);f.j=world.getImpulseJoint(f.j.handle)});
+  var j=sn.j,s=JSON.parse(j.sc);PSTEP=j.P;arrSeq=j.a;GS=j.g;simT=j.sT;calm=j.ca;MT.sc=s[0];MT.rp=s[1];MT.ls=s[2];MT.seq=s[3];
+  marbles.forEach(function(m,i){var a=j.m[i];m.arr=a[0];m.at=a[1];m.dp=a[2];m.wo=a[3];m.wp=a[4];m.wf=a[5];m.st=a[6];m.touch=a[7];m.bh=JSON.parse(a[8])});
+  tiles.forEach(function(r,i){r.forEach(function(t,c){var a=j.t[i][c];t.gone=a[0];t.col=a[1];if(a[2]>=0)t.c=world.getCollider(a[2])})});
+  FST=sn.s;try{eq.drainCollisionEvents(function(){})}catch(e){}
+  return true;
 }
-// Les événements qui se voient sur le plateau (tuile retirée, bille arrivée) portent l'heure de l'hôte : chez l'invité,
-// ils attendent dans NET.evq que l'horloge d'affichage arrive à cette heure, pour tomber pile avec le mouvement des billes.
-function netLate(d){return !!(d&&typeof d.t==="number"&&NET.clk!=null)}
-function netEvq(rt){var Q=NET.evq;while(Q&&Q.length&&(rt==null||Q[0].t<=rt)){var e=Q.shift();netEvApply(e.k,e.d)}} // sans rt : tout, tout de suite
-function netEvApply(k,d){
-  if(k==="rm"){var t=tiles[d.i]&&tiles[d.i][d.c];if(t&&!t.gone){t.gone=true;try{world.removeCollider(t.c,false)}catch(e){}sfxRemove()}if(phase==="pick")phase="sim";ui()}
-  else if(k==="arr"){var m=marbles[d.mi];if(m&&!m.arr){m.arr=true;m.at=d.at;sfxArrive();ui()}}
-  else if(k==="bd"){var tb=tiles[d.i]&&tiles[d.i][d.c];if(tb&&tb.gone&&!tb.na&&C[d.k])tileBack(tb,d.i,d.c,d.k);if(phase==="build")phase="sim";ui()}
-  else if(k==="pt"){var pm=marbles[d.mi],b=+d.b,x=+d.x;if(pm&&b>0&&x>=1&&isFinite(b)&&isFinite(x)){if(isFinite(+d.s))MT.sc[pm.p]=+d.s;pm.dct=d.t;pm.dwo=false;ptsGo(pm,b,x,MT.sc[pm.p])}}
+function lsRun(n,settle){ // n pas d'affilée (ou jusqu'à la fin de la chute), vite et sans bruit : un rattrapage
+  var f=FFW,sc=JSON.stringify(MT.sc);FFW=true;
+  try{for(var k=0;settle?!LSET&&!over&&k<4000:k<n;k++){physStep();step(8.333);FST++;lsTick()}}finally{FFW=f}
+  if(JSON.stringify(MT.sc)!==sc)afterPts(syncScores,3000); // des points comptés pendant le rattrapage : les scores affichés suivent
 }
-function netHits(h){ // les chocs : éclats des pentagones, gelée qui tremble, sons
-  (Array.isArray(h)?h:[]).forEach(function(e){if(!Array.isArray(e))return;
-    if(e[0]==="b")flashAt(e[1],marbles[e[2]],e[3]);
-    else if(e[0]==="t"){var t=tiles[e[1]]&&tiles[e[1]][e[2]];if(t&&!t.gone)t._wb={t:last,s:Math.min(1,.5+e[3]/5)}}
-    else if(e[0]==="q"){if(skin==="gelee"&&marbles[e[1]])squishM(marbles[e[1]].c.handle,e[2])}
-    else if(e[0]==="s")hitSound(e[1],e[2]);
+function lsAt(s,fn){ // fn au pas s : plus tard (on attend ce pas), maintenant, ou en revenant en arrière
+  if(s>FST){NET.pin={s:s,f:fn,t:performance.now()};return}
+  if(s===FST){fn();return}
+  var k=-1;for(var i=SNAP.length-1;i>=0;i--)if(SNAP[i].s<=s){k=i;break}
+  if(k<0){fn();return} // plus de photo assez vieille (ne devrait pas arriver) : maintenant ; l'empreinte nous recalera
+  var cur=FST,old=marbles.map(function(m){return P(m.b)}),sn=SNAP[k];
+  if(!lsRestore(sn)){fn();return}
+  SNAP.length=k+1;lsRun(s-sn.s);fn();lsRun(cur-s);
+  marbles.forEach(function(m,j){var q=P(m.b),dx=old[j].x-q.x,dy=old[j].y-q.y;if(dx*dx+dy*dy<40000){m.ex=(m.ex||0)+dx;m.ey=(m.ey||0)+dy}}); // elles glissent vers leur place
+}
+function lsBh(m){var o=[];for(var k in m.bh){var a=PSTEP-m.bh[k];if(a<24)o.push(k+":"+a)}return o.sort().join(" ")} // les bumpers touchés il y a moins de 24 pas
+function lsState(){ // l'état complet à ce pas (nombres exacts du moteur), le même sur tous les téléphones
+  return {m:marbles.map(function(m){var t=m.b.translation(),v=m.b.linvel();
+      return [t.x,t.y,m.b.rotation(),v.x,v.y,m.b.angvel(),m.arr?1:0,m.at==null?-1:m.at,m.dp,m.wo?1:0,m.wp,m.wf,m.st,m.touch?1:0,lsBh(m)]}),
+    f:flaps.map(function(f){var t=f.b.translation(),v=f.b.linvel();return [t.x,t.y,f.b.rotation(),v.x,v.y,f.b.angvel()]}),
+    t:tiles.map(function(r){return r.map(function(t){return t.na?"x":t.gone?"-":t.col}).join(",")}).join("/"),
+    sc:K.map(function(k){return [MT.sc[k]||0,MT.rp[k]||0,MT.ls[k]||0]}),q:MT.seq,a:arrSeq,g:GS};
+}
+function lsHash(st){var s=JSON.stringify(st),h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+function lsAdopt(st){ // on reprend l'état de l'hôte (secours : nos chutes n'ont pas été les mêmes)
+  if(!st||!Array.isArray(st.m)||st.m.length!==marbles.length||!Array.isArray(st.f)||st.f.length!==flaps.length)return false;
+  String(st.t||"").split("/").forEach(function(row,i){row.split(",").forEach(function(v,c){var t=tiles[i]&&tiles[i][c];if(!t||t.na)return;
+    if(v==="-"){if(!t.gone){t.gone=true;try{world.removeCollider(t.c,false)}catch(e){}}}
+    else if(C[v]){if(t.gone){t.gone=false;t.c=box(tcx(i,c),ty(i)+TH/2,TW,TH,"tile",.45,.04)}t.col=v}})});
+  st.m.forEach(function(a,j){var m=marbles[j];if(!Array.isArray(a))return;
+    m.b.setTranslation({x:+a[0],y:+a[1]},true);m.b.setRotation(+a[2],true);m.b.setLinvel({x:+a[3],y:+a[4]},true);m.b.setAngvel(+a[5],true);
+    var ar=a[6]===1;if(ar!==m.arr){m.arr=ar;m.c.setCollisionGroups(ar?G_ARRIVEE:G_BILLE)}
+    m.at=a[7]<0?undefined:+a[7];m.dp=+a[8]||0;m.wo=a[9]===1;m.wp=+a[10]||0;m.wf=+a[11]||0;m.st=+a[12]||0;m.touch=a[13]===1;
+    m.bh={};String(a[14]||"").split(" ").forEach(function(e){if(!e)return;var p=e.split(":");m.bh[p[0]]=PSTEP-(+p[1]||0)})});
+  st.f.forEach(function(a,j){var f=flaps[j];if(!Array.isArray(a))return;f.b.setTranslation({x:+a[0],y:+a[1]},true);f.b.setRotation(+a[2],true);f.b.setLinvel({x:+a[3],y:+a[4]},true);f.b.setAngvel(+a[5],true)});
+  if(Array.isArray(st.sc))K.forEach(function(k,i){var v=st.sc[i];if(!Array.isArray(v)||players.indexOf(k)<0)return;MT.sc[k]=+v[0]||0;MT.rp[k]=+v[1]||0;MT.ls[k]=+v[2]||0});
+  MT.seq=+st.q||0;arrSeq=+st.a||0;GS=st.g|0;
+  afterPts(syncScores,3000);return true;
+}
+function lsInput(){NET.n=(NET.n||0)+1;FST=0;SNAP=[];SNAPQ=false;NET.pin=null;LSET=false;PTW=0} // un coup : on recompte les pas depuis 0
+function lsMine(a,i,c){ // ce téléphone joue : le coup part tout de suite chez lui ; l'hôte le refera au même pas
+  var st=lsState(),h=lsHash(st);
+  NET.mine={a:a,i:i,c:c,s:FST,n:(NET.n||0)+1,h:h,snap:SNAP.slice()}; // (les photos d'avant le coup : si l'hôte le refuse, on y revient)
+  netAct({a:a,i:i,c:c,s:FST,n:NET.mine.n,tn:NET.tn,h:h});
+  if(a==="pick")removeTile(i,c);else buildTile(i,c);
+}
+function lsRemote(k,d){ // un coup annoncé par l'hôte : le nôtre en écho, ou celui d'un autre joueur
+  var M=NET.mine,a=k==="rm"?"pick":"build";
+  if(M&&M.n===d.n){
+    if(M.a===a&&M.i===d.i&&M.c===d.c&&M.s===d.s&&M.h===d.h){NET.mine=null;return} // l'hôte a fait exactement notre coup
+    lsRewind(d.s,d.h,d.st,function(){lsApply(k,d)});return; // pas le même : on revient au pas s et on fait le sien
+  }
+  if(d.n!==(NET.n||0)+1)return; // déjà fait
+  lsAt(d.s,function(){lsCheck(d.h,d.st);lsApply(k,d)});
+}
+function lsApply(k,d){var t=tiles[d.i]&&tiles[d.i][d.c];
+  if(k==="rm"){if(t&&!t.gone)removeTile(d.i,d.c);else lsInput()}
+  else{if(C[d.k])wc=d.k;if(t&&t.gone&&!t.na)buildTile(d.i,d.c);else lsInput()}
+}
+function lsCheck(h,st){if(lsHash(lsState())!==h){NET.dsync=(NET.dsync||0)+1;lsAdopt(st)}} // pas la même partie que l'hôte : on reprend la sienne
+function lsRewind(s,h,st,then){ // notre coup n'est pas celui que l'hôte a fait : on revient au pas s (d'avant notre coup), à son état
+  var M=NET.mine,now=M.s+FST;NET.mine=null;NET.n=M.n-1;SNAP=M.snap;NET.pin=null;fxClear();
+  var k=-1;for(var i=SNAP.length-1;i>=0;i--)if(SNAP[i].s<=s){k=i;break}
+  if(k>=0&&lsRestore(SNAP[k])){SNAP.length=k+1;lsRun(s-SNAP[k].s)}
+  if(lsHash(lsState())!==h){NET.dsync=(NET.dsync||0)+1;lsAdopt(st)}
+  FST=s;LSET=true;then();
+  if(now>s)lsRun(now-s);
+}
+function lsFixIn(d){var M=NET.mine;if(!M||M.n!==d.n)return; // l'hôte a refusé notre coup : retour à l'état d'avant, on rejoue
+  lsRewind(d.s,d.h,d.st,function(){phase=d.ph==="build"?"build":"pick";ui()});
+}
+function lsGuest(d,from){ // chez l'hôte : le coup d'un invité, refait au pas où il l'a joué (et vérifié à ce pas-là)
+  NET.aq=null;var s=d.s;
+  if(s<(NET.sset||0))s=NET.sset||0; // jamais avant la fin de la chute précédente
+  if(s>FST+2400)s=FST; // ni beaucoup plus tard
+  lsAt(s,function(){var t=tiles[d.i]&&tiles[d.i][d.c];
+    if(d.a==="pick"&&phase==="pick"&&t&&!t.gone&&t.col===wc&&isOpt(d.i,d.c)){removeTile(d.i,d.c);return}
+    if(d.a==="build"&&phase==="build"&&t&&t.gone&&!t.na&&slotFree(d.i,d.c)){buildTile(d.i,d.c);return}
+    var st=lsState();NET.T.ev("fix",{to:from,n:d.n,s:FST,h:lsHash(st),st:st,ph:phase}); // refusé : il revient à l'état de ce pas et rejoue
   });
 }
+function lsAq(){var q=NET&&NET.aq;if(!q||q.tn!==NET.tn)return false;lsGuest(q.d,q.from);return true} // notre roue s'arrête : le coup qui attendait
+function lsSp(sp,tn){ // le tirage de la roue reçu de l'hôte (des nombres seulement)
+  if(!sp||!C[sp.k])return null;var t=+sp.t,dur=+sp.dur;if(!isFinite(t)||!isFinite(dur))return null;
+  return {k:sp.k,t:(t%360+360)%360,n:Math.max(1,Math.min(8,sp.n|0)),dur:Math.max(500,Math.min(5000,dur)),tn:tn};
+}
+function lsWheel(R0,quick){ // la roue tourne jusqu'au tirage R0 (comme chez l'hôte : même nombre de tours, même durée)
+  var cur=rot%360,d=(R0.t-cur+360)%360,add=360*R0.n+d;rot+=add;
+  if(quick){wheel.style.transition="none";wheel.style.transform="rotate("+rot+"deg)";return}
+  wheel.style.transition="transform "+Math.round(R0.dur)+"ms cubic-bezier(.15,.7,.2,1)";wheel.style.transform="rotate("+rot+"deg)";sfxTicks(add,R0.dur);
+}
+function lsSpinMine(){ // la roue de ce téléphone part tout de suite vers le tirage déjà décidé ; ensuite on choisit sa case
+  var R0=NET.sp,tn=NET.tn;NET.spun=true;netAct({a:"spin",tn:tn});
+  clearTimeout(NET.turnT);phase="wheel";wc=R0.k;lsWheel(R0,false);ui();
+  later(function(){if(!NET||NET.tn!==tn||phase!=="wheel")return;
+    if(!opts().length){if(bopts().length){phase="build";ui();return}txt.textContent="Aucune tuile "+C[wc].n+" : tour passé";return}
+    phase="pick";ui()},R0.dur+150);
+}
+// Chez un invité, les messages de la partie passent dans l'ordre (NET.q) : chacun attend que notre physique en soit au même
+// point (notre chute finie pour un nouveau tour, le bon pas pour un coup). Après une absence (appli en arrière-plan),
+// on rattrape d'un coup (lsRun), sans les animations.
+function lsPump(){
+  if(!NET||NET.host||NET.pumping||!NET.live)return;NET.pumping=true;
+  try{
+    for(var g=0;g<400;g++){
+      NET.pumpReq=false;
+      if(!tiles||!marbles)break;
+      if(NET.pin){ // un coup attend son pas : on rattrape s'il est loin, ou s'il attend depuis un moment
+        if(NET.pin.s-FST>600||performance.now()-NET.pin.t>2500)lsRun(NET.pin.s-FST); // (loin derrière : après une absence)
+        if(NET.pin)break;continue}
+      if(!NET.q.length)break;
+      var e=NET.q[0];
+      if((e.k==="turn"||e.k==="rend"||e.k==="end")&&!LSET&&!over){ // notre chute n'est pas encore finie
+        if(phase!=="sim"&&phase!=="settle"){NET.stuck=(NET.stuck||0)+1;phase="sim";simT=0;calm=0;PTW=0} // (secours, ne devrait pas arriver : une chute doit pouvoir finir)
+        if(!NET.qt)NET.qt=performance.now();
+        if(performance.now()-NET.qt<2500)break;
+        lsRun(0,true);if(!LSET&&!over){NET.qt=performance.now();break}}
+      NET.qt=0;NET.q.shift();lsDo(e.k,e.d);
+    }
+  }finally{NET.pumping=false}
+}
+function lsDo(k,d){
+  var many=NET.q.length>0; // d'autres messages attendent derrière : on rattrape, sans les animations
+  if(k==="turn"){PTW=0;preSpinStop();turn=d.turn;NET.tn=d.tn|0;NET.sp=lsSp(d.sp,NET.tn);NET.spun=false;layoutWheel();phase="turn";ui();if(!many)afterPts(netTurnFx,1200); // l'annonce attend nos points
+    var tt=NET.tn,me1=NET;clearTimeout(NET.turnT);NET.turnT=setTimeout(function(){if(NET===me1&&NET.live&&phase==="turn"&&NET.tn===tt){phase="spin";ui()}},many?0:2100)} // comme chez l'hôte
+  else if(k==="ph"){if(mine(players[turn])&&NET.spun||d.phase==="sim"||d.phase==="settle"||d.phase==="turn")return; // notre tour se joue chez nous ; les chutes aussi
+    turn=d.turn;wc=d.wc;phase=d.phase;ui()}
+  else if(k==="spin"){if(mine(players[turn])&&NET.spun)return;phase="wheel";if(NET.sp){wc=NET.sp.k;lsWheel(NET.sp,many)}ui()}
+  else if(k==="pass"){if(C[wc])txt.textContent="Aucune tuile "+C[wc].n+" : tour passé"}
+  else if(k==="rm"||k==="bd"){if(okIC(d)&&typeof d.s==="number"&&typeof d.n==="number")lsRemote(k,d)}
+  else if(k==="fix"){if(d.to===NET.id)lsFixIn(d)}
+  else if(k==="rend"){netMT(d);over=true;roundCard(K.indexOf(d.by)>=0?d.by:players[turn])} // fin de manche
+  else if(k==="end"){netMT(d);end(d.w,d.why==="arr"||d.why==="first"?d.why:"")}
+}
+function lsSpeed(){ // un téléphone en retard sur l'hôte : sa physique va un peu plus vite, le temps de le rattraper (sans à-coup)
+  if(!NET)return 1;var g=0;
+  if(NET.pin)g=NET.pin.s-FST; // il attend un coup déjà joué ailleurs
+  else if(!NET.host&&NET.lagT&&NET.lagN===NET.n&&performance.now()-NET.lagT<2000)g=NET.lagH+(performance.now()-NET.lagT)*.12-FST; // d'après le signe de vie de l'hôte
+  if(g>12)return Math.min(2,1+g/240);
+  if(!NET.host&&NET.qt&&performance.now()-NET.qt>300)return 1.3; // il attend la fin de sa chute pour un nouveau tour
+  return 1;
+}
+function lsEase(dt){if(!marbles)return;var k=Math.exp(-dt/90);marbles.forEach(function(m){if(m.ex||m.ey){m.ex*=k;m.ey*=k;if(m.ex*m.ex+m.ey*m.ey<.01)m.ex=m.ey=0}})}
+function netFrame(t,dt){ // à chaque image : le glissement après un rattrapage ; chez l'hôte, le signe de vie ; chez un invité, les messages
+  if(!NET||!NET.on||!NET.live)return;
+  lsEase(dt||16);
+  if(NET.host){if(t-NET.lastSent>=NET_BEAT){NET.lastSent=t;NET.T.st({t:Math.round(t),n:NET.n||0,f:FST})}} // n, f : où en est sa physique
+  else lsPump();
+}
+function netSt(d){if(!NET||NET.host||!NET.live||!d)return;NET.heard=performance.now();if(NET.hwd&&!NET.hwT)netHostBack(); // le signe de vie de l'hôte
+  if(typeof d.n==="number"&&typeof d.f==="number"&&isFinite(d.f)){NET.lagN=d.n;NET.lagH=d.f;NET.lagT=performance.now()}} // et où en est sa physique (pour rattraper un retard)
 // --- les fenêtres du mode en ligne ---
 function onlineCard(msg){
   homeOff();cardReset();SCR="online";pgOn();
@@ -2078,7 +2181,7 @@ function lobbyCard(){ // le salon d'attente en ligne : 4 places (couleur entre d
     var s=NET.seats[k],host=NET.host,lab,act=false,rd=s&&s.t==="h"&&s.r;
     if(!s){lab=host?"+ Bot":"Libre";act=host}else if(s.t==="b"){lab=host?"Retirer":"Bot";act=host}else lab=s.r?"Prêt ✓":"Pas prêt";
     var canC=k===me?!rd:host&&(!s||s.t==="b"); // ma couleur tant que je ne suis pas prêt ; l'hôte choisit aussi celle des bots et des places libres
-    var cw=seatPick(i,k,canC)+(s&&k===HOSTK?'<b class="crw" aria-label="hôte"></b>':'');
+    var cw=seatPick(i,k,canC,!!(s&&k===HOSTK)); // la bille de l'hôte porte la couronne
     if(k===me){ // ma ligne : mon nom s'écrit ici
       var inp=row.querySelector("#onm");
       if(!inp){row.innerHTML='<span><span class="cw"></span><input class="nm onm" id="onm" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ton nom" aria-label="Ton nom"></span><button class="btn role ofix" disabled></button>';inp=row.querySelector("#onm");inp.value=ONM||""}
@@ -2125,7 +2228,7 @@ function onlineJoin(){
     if(SCR!=="online"){obusy(false);return}return inTime(netOpen(false,code),12000).then(function(){var n=NET;setTimeout(function(){if(NET===n&&NET&&!NET.ok)netBack("La partie ne répond pas. Vérifie le code.")},9000)});
   }).catch(function(){if(e)e.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)});
 }
-var GAME_VERSION="2.0.0",CHANGELOG=[{"v": "2.0.0", "notes": ["Plateau de 7 colonnes et 9 étages", "Deux nouvelles couleurs (Topaze et Améthyste) ; chacun choisit la sienne", "Parties en 1, 3 ou 5 manches", "Des points : bumpers, étages, arrivée et combos ; le plus de points gagne", "Nouvelle règle : quand la couleur tirée n’a plus de tuile, on en reconstruit une (pour bloquer un adversaire, par exemple)", "Nouvelle règle : si une de tes billes est sur une tuile de la couleur tirée, tu dois choisir cette tuile", "Changer d’application ne fait plus perdre sa place en ligne", "Roue plus réactive en ligne", "Identifie l’hôte dans le salon et en partie"]}, {"v": "1.1.2", "notes": ["Amélioration de la fluidité en ligne", "Démarrage plus rapide", "Amélioration de la sécurité en ligne"]}, {"v": "1.1.1", "notes": ["Confirmation avant de quitter", "Au moins 2 joueurs pour commencer en ligne (les bots ne comptent pas)", "Nouvel effet d’impact en Plastique", "Écran bloqué à la verticale sur Android (nouvelle appli)"]}, {"v": "1.1.0", "notes": ["Nouvel accueil", "Nouvelles apparences : Plastique et Black light", "Changer d’apparence en tout temps", "Nouveau menu en partie", "En ligne : rejoindre avec un code et revanche", "Tuiles qui se cassent", "Aide moins pressante", "Jeu à la verticale et écran toujours allumé", "Bouton retour d’Android"]}, {"v": "1.0.0", "notes": ["Première version installable", "Jeu en ligne", "Mises à jour automatiques"]}]; // la version du jeu et ses notes (la plus récente en premier)
+var GAME_VERSION="2.1.0",CHANGELOG=[{"v": "2.1.0", "notes": ["En ligne : chaque téléphone fait rouler les billes lui-même, aussi fluide que chez l’hôte", "En ligne : la roue et les cases réagissent dès que tu les touches", "Salon en ligne : la couronne de l’hôte est sur sa bille, et tout le monde voit le nombre de manches", "Pendant la partie : une porte pour quitter et un bouton Succès (bientôt)", "Fin de partie : « Retour au salon » et « Quitter le salon »", "Moins d’annonces : plus de bandeau pour reconstruire une tuile ou pour la case obligatoire", "Sécurité : seules les mises à jour officielles s’installent, et l’appli ne parle qu’à Bizbille et Firebase", "Nouvelle appli Android à installer par-dessus l’ancienne (obligatoire pour jouer en ligne)"]}, {"v": "2.0.0", "notes": ["Plateau de 7 colonnes et 9 étages", "Deux nouvelles couleurs (Topaze et Améthyste) ; chacun choisit la sienne", "Parties en 1, 3 ou 5 manches", "Des points : bumpers, étages, arrivée et combos ; le plus de points gagne", "Nouvelle règle : quand la couleur tirée n’a plus de tuile, on en reconstruit une (pour bloquer un adversaire, par exemple)", "Nouvelle règle : si une de tes billes est sur une tuile de la couleur tirée, tu dois choisir cette tuile", "Changer d’application ne fait plus perdre sa place en ligne", "Roue plus réactive en ligne", "Identifie l’hôte dans le salon et en partie"]}, {"v": "1.1.2", "notes": ["Amélioration de la fluidité en ligne", "Démarrage plus rapide", "Amélioration de la sécurité en ligne"]}, {"v": "1.1.1", "notes": ["Confirmation avant de quitter", "Au moins 2 joueurs pour commencer en ligne (les bots ne comptent pas)", "Nouvel effet d’impact en Plastique", "Écran bloqué à la verticale sur Android (nouvelle appli)"]}, {"v": "1.1.0", "notes": ["Nouvel accueil", "Nouvelles apparences : Plastique et Black light", "Changer d’apparence en tout temps", "Nouveau menu en partie", "En ligne : rejoindre avec un code et revanche", "Tuiles qui se cassent", "Aide moins pressante", "Jeu à la verticale et écran toujours allumé", "Bouton retour d’Android"]}, {"v": "1.0.0", "notes": ["Première version installable", "Jeu en ligne", "Mises à jour automatiques"]}]; // la version du jeu et ses notes (la plus récente en premier)
 // ==================== 8. LES MISES À JOUR ====================
 // ---------- Les mises à jour ----------
 // L'appli Android et la page iPhone démarrent par un petit lanceur (index.html, hors de ce fichier) : il lit version.json
@@ -2141,6 +2244,18 @@ function updBase(){ // où chercher les nouvelles versions
   if(/(^|\.)github\.io$/.test(location.hostname))return "";
   if(window.Capacitor)return "https://jeanpetelle15-fr.github.io/bizbille/"; // l'application Android
   return null;
+}
+// Chaque version publiée est signée avec la clé privée de Bizbille (gardée hors du dépôt) : la signature couvre
+// « bizbille », le numéro de version et l'empreinte SHA-256 du jeu. Une version qui ne porte pas la bonne signature n'est
+// jamais gardée (ni démarrée par le lanceur), même si elle vient de la page GitHub du jeu.
+var UPD_PUB="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwqklMfbO+1C2nnFV5I8mkZ3Om2JteiJexbDntWmW3tXbLJBPlrn0/PG7FbTI8S6X2qaCeBY3gibj689lrmfVA=="; // la clé publique (ECDSA P-256), remplie dans l'application
+function updB64(t){var b=atob(t),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function updSig(v,h,sig){ // vrai si la signature est bonne
+  if(!UPD_PUB)return Promise.resolve(true); // pas de clé (page de Claude, essais) : seul le lanceur de l'application décide
+  if(!sig||!h||!window.crypto||!crypto.subtle||!window.TextEncoder)return Promise.resolve(false);
+  try{return crypto.subtle.importKey("spki",updB64(UPD_PUB),{name:"ECDSA",namedCurve:"P-256"},false,["verify"]).then(function(k){
+    return crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},k,updB64(sig),new TextEncoder().encode("bizbille\n"+v+"\n"+h))}).catch(function(){return false})}
+  catch(e){return Promise.resolve(false)}
 }
 function updStored(){try{var m=JSON.parse(localStorage.getItem("bizbille-maj-info")||"null");if(m&&m.version&&localStorage.getItem("bizbille-maj-jeu"))return m}catch(e){}return null}
 function updHash(t){
@@ -2158,8 +2273,11 @@ function updCheck(force){
       if(!html)return;
       return updHash(html).then(function(h){
         if(h?h!==info.hash:html.length!==info.chars)return; // fichier incomplet : on réessaiera plus tard
-        try{localStorage.setItem("bizbille-maj-jeu",html);localStorage.setItem("bizbille-maj-info",JSON.stringify(info))}catch(e){return}
-        UPD=info;
+        return updSig(info.version,h,info.sig).then(function(ok){
+          if(!ok)return; // pas signée par Bizbille : on l'ignore
+          try{localStorage.setItem("bizbille-maj-jeu",html);localStorage.setItem("bizbille-maj-info",JSON.stringify(info))}catch(e){return}
+          UPD=info;
+        });
       });
     });
   }).catch(function(){}).then(function(){UPDBUSY=false});
@@ -2247,13 +2365,13 @@ $("#pgbar").addEventListener("click",function(e){var t=e.target.closest?e.target
   if(t.id==="pgskin")skinDlg();else if(t.id==="pghome"){if(SCR==="lobby")leaveAsk();else home()}});
 homeEl.addEventListener("click",function(e){var t=e.target.closest?e.target.closest("button"):null;if(!t)return;
   if(t.id==="hlocal")menu();
-  else if(t.id==="honline"){if(!RAPIER)return;if(!netOK()){dlgInfo("Le mode en ligne fonctionne dans l’application installée sur le téléphone.");return}if(UPD){majCard("online");return}onlineCard()}
+  else if(t.id==="honline"){if(!RAPIER)return;if(!netOK()){dlgInfo("Le mode en ligne fonctionne dans l’application installée sur le téléphone.");return}if(ENG!=="d"){dlgInfo("Pour jouer en ligne, installe la nouvelle appli Android : bizbille.apk, sur la page GitHub du jeu.");return}if(UPD){majCard("online");return}onlineCard()}
 });
-// le menu ≡ pendant une partie
+// la porte pendant une partie : on demande si on veut vraiment quitter
 function pauseCard(){
   if(over||!players)return;
   cardReset();SCR="pause";var on=NET&&NET.on;
-  card.innerHTML='<h2>Menu</h2>'+(on?'<p class="osub">Partie en ligne · code '+escH(NET.code)+'</p>':'')+'<button class="btn go" id="back">Reprendre</button>'+
+  card.innerHTML='<h2>Veux-tu vraiment quitter la partie ?</h2>'+(on?'<p class="osub">Partie en ligne · code '+escH(NET.code)+'</p>':'')+'<button class="btn go" id="back">Reprendre</button>'+
     (!on?'<button class="btn go" id="pquit">Quitter la partie</button>':
      NET.host?'<button class="btn go" id="hstop">Quitter la partie</button><button class="btn go" id="hclose">Quitter le salon</button>':
      '<button class="btn go" id="oleave">Quitter le salon</button>');
@@ -2263,6 +2381,7 @@ function localQuit(){gid++;over=true;winKey=null;cardReset();menu()} // on aband
 function localQuitAsk(){dlgAsk("Veux-tu vraiment quitter la partie ?","La partie en cours sera abandonnée.",localQuit)}
 function leaveAsk(){ // quitter le salon en ligne : on demande toujours avant ; si c'est l'hôte, le groupe est dissous
   if(!NET||!NET.on){home();return}
+  if(NET.host&&!NET.ord.some(function(k){var q=NET.seats[k];return k!==NET.me&&q&&q.t==="h"})){hostClose();return} // l'hôte est seul (les bots ne comptent pas) : rien à dissoudre
   if(NET.host)dlgAsk("Veux-tu vraiment quitter le salon ?","Tu es l’hôte : le groupe sera dissous et tout le monde retournera à l’accueil.",hostClose);
   else dlgAsk("Veux-tu vraiment quitter le salon ?",NET.live&&!over?"Un bot prendra ta place dans la partie.":"Tu retourneras à l’accueil.",netLeave);
 }
@@ -2275,7 +2394,7 @@ function hostStop(){ // le créateur arrête la partie : tout le monde revient d
 }
 function netToLobby(){ // retour dans le salon d'attente, sans quitter le salon
   if(!NET)return;clearTimeout(NET.reTimer);NET.reTimer=null;clearInterval(NET.retick);NET.retick=null;NET.re=null;NET.reEnd=0;
-  NET.live=false;NET.buf=[];NET.offs=[];NET.off=null;NET.clk=null;NET.evq=[];NET.pending=null;NET.pend=false;
+  NET.live=false;NET.q=[];NET.pin=null;NET.pending=null;NET.pend=false;
   clearTimeout(NET.cd);NET.cd=null;NET.cdOn=false;NET.cdSig="";
   gid++;over=true;winKey=null;cardReset();lobbyCard();
 }
@@ -2459,12 +2578,12 @@ document.addEventListener("pointerdown",wakeOn,{passive:true});
 wakeOn();
 // ==================== 10. LA BOUCLE D'ANIMATION ====================
 // frame est appelée à chaque image de l'écran (60 ou 120 fois par seconde). La physique avance toujours par pas fixes de
-// 1/120 s (acc garde le temps qui reste), seulement en local ou chez l'hôte ; un invité reçoit les positions (netApply).
+// 1/120 s (acc garde le temps qui reste), sur tous les téléphones (en ligne aussi : lockstep, voir lsTick).
 // Puis on dessine. Un pépin dans le dessin ne doit jamais arrêter la boucle (d'où les try).
 function frame(t){
   var dt=Math.min(50,t-last||16);last=t;
-  if(marbles&&world&&(!NET||!NET.on||NET.host)){acc+=dt;while(acc>=8.333){physStep();acc-=8.333;step(8.333)}}
-  try{netFrame(t);netApply()}catch(e){}
+  if(marbles&&world){var on=lsOn();acc+=on?dt*lsSpeed():dt;while(acc>=8.333){physStep();acc-=8.333;step(8.333);FST++;if(on)lsTick()}} // FST : pas depuis le dernier coup
+  try{netFrame(t,dt)}catch(e){}
   draw(t);try{pickHand(t)}catch(e){}try{drawBadges(t)}catch(e){}try{wheelFx(t)}catch(e){}try{fxFrame();hudScores()}catch(e){}requestAnimationFrame(frame); // un pépin de dessin ne doit jamais arrêter le jeu
 }
 function resize(){
@@ -2964,7 +3083,7 @@ function trail(m,q){
 }
 function drawMarbles(){
   var n=marbles.length,i,m,q,s;
-  for(i=0;i<n;i++)mq[i]=P(marbles[i].b);
+  for(i=0;i<n;i++){m=marbles[i];q=P(m.b);if(m.ex||m.ey){q.x+=m.ex;q.y+=m.ey}mq[i]=q} // (ex, ey : en ligne, glissement après un rattrapage)
   // 1) ombres teintées (ou lueurs en néon) sous toutes les billes
   if(SKINS[skin].glow)ctx.globalCompositeOperation="lighter";
   for(i=0;i<n;i++){s=SPR[marbles[i].p];q=mq[i];if(s.orb)ctx.globalAlpha=.88+.12*Math.sin(last/260+i*2.1);ctx.drawImage(s.sh,q.x-28,q.y-28,56,56)}
@@ -3156,7 +3275,7 @@ if(window.ResizeObserver)new ResizeObserver(resize).observe(mn);
 function engineReady(){var g=$("#go");if(g){g.disabled=false;g.textContent="Lancer la partie"}if(NET&&NET.pending)netClientStart(NET.pending);if(AFTER)majAfter()}
 function engineFail(){engErr=true;var g=$("#go");if(g){g.disabled=true;g.textContent="Moteur indisponible"}var e=$("#err");if(e)e.textContent=ERRTXT}
 resize();requestAnimationFrame(frame);home();majStart();
-import("./rapier.mjs").catch(function(){return import(RURL)}).then(function(mod){var R=mod.default||mod;return R.init().then(function(){RAPIER=R;engineReady()})}).catch(function(){engineFail()});
+import("./rapier2d-det.mjs").catch(function(){ENG="o";return import("./rapier.mjs")}).then(function(mod){var R=mod.default||mod;return R.init().then(function(){RAPIER=R;engineReady()})}).catch(function(){engineFail()});
 })();
 </script>
 </body>
