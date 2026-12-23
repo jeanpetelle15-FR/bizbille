@@ -9,3 +9,11 @@ Chaque mise à jour de la branche `main` fabrique automatiquement les deux versi
 
 Le dossier `www/` contient le jeu ; `android/` l'application Android (Capacitor) ;
 `firebase-rules.json` les règles à coller dans Firebase (Realtime Database → Règles).
+
+## Pour les programmeurs
+
+- Tout le jeu est dans `www/game.html` (HTML, CSS et un seul script, sans étape de compilation). Le plan du code, les variables à connaître et
+  « comment faire… » (changer une règle, ajouter un consommable, une apparence, un message en ligne) sont écrits en tête du script.
+- `www/index.html` est le lanceur : il démarre toujours la version signée la plus récente. `www/version.json` contient la version, ses notes,
+  l'empreinte de `game.html` et sa signature ; un jeu modifié sans la clé privée est refusé par l'application.
+- Les règles (cases spéciales, pièces, vols, consommables, prix) sont dans la partie 5 bis du script.
