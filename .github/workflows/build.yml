@@ -8,10 +8,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '17 9 * * 1' # chaque lundi : GitHub garde la clé de signature en mémoire (sinon il l'oublie après 7 jours)
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+permissions: {} # aucun droit par défaut : chaque travail demande seulement ceux dont il a besoin
 concurrency:
   group: bizbille
   cancel-in-progress: true
@@ -19,6 +16,8 @@ jobs:
   garder-la-cle:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/cache/restore@v4
         with:
@@ -29,8 +28,12 @@ jobs:
   android:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # pour déposer l'application dans la page « Releases »
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -73,26 +76,37 @@ jobs:
         env:
           BZ_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
+      # la clé a fini de servir : on l'efface ici, elle reste seulement dans le cache privé
+      - run: rm -f android/app/bizbille.keystore android/keystore.properties
       - run: cp android/app/build/outputs/apk/release/app-release.apk bizbille.apk
       - uses: actions/upload-artifact@v4
         with:
           name: bizbille-apk
           path: bizbille.apk
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: Bizbille ${{ steps.ver.outputs.v }} (appli ${{ github.run_number }})
-          body: Télécharge bizbille.apk sur le téléphone Android et ouvre-le pour l'installer.
-          files: bizbille.apk
-          make_latest: true
+      # avec l'outil de GitHub (gh), sans action écrite par quelqu'un d'autre
+      - name: Publier l'application
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.v }}
+          NUMERO: ${{ github.run_number }}
+        run: |
+          gh release create "v$NUMERO" bizbille.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Bizbille $VERSION (appli $NUMERO)" \
+            --notes "Télécharge bizbille.apk sur le téléphone Android et ouvre-le pour l'installer."
   pages:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
