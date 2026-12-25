@@ -824,7 +824,8 @@ html.pg #tir{visibility:hidden}
 //    6. Le bandeau et la fête .... la petite bille du joueur actif (drawBadge), le logo (drawLogo), le feu d'artifice de la
 //                                  victoire (startFireworks, fw…), la roue qui invite à la toucher (wheelFx)
 //    7. En ligne ................. les facteurs (fbTransport, localTransport), le salon d'attente, les messages (décrits devant
-//                                  netEv), les absences (netMem), et la partie où chaque téléphone calcule la physique
+//                                  netEv), les absences (netMem), l'invité qui remplace un hôte absent (relaisVeille, devientHote), le retour dans sa
+//                                  partie (retourAsk, netRejoue, la photo : phPose), et la partie où chaque téléphone calcule la physique
 //                                  (« lockstep » : moteur déterministe, mêmes coups au même pas ; lsTick, lsAt, lsPump)
 //    8. Les mises à jour ......... le jeu se met à jour seul depuis GitHub Pages (majStart, updCheck, notes en onglets)
 //    9. Les pages ................ accueil (home), jouer en ligne, quitter la partie (pauseCard), revanche,
@@ -877,8 +878,9 @@ html.pg #tir{visibility:hidden}
 //     l'image du menu ; copier HAB.foraine ou HAB.vitrail), TOMBE s'il a ses propres morceaux,
 //     CAQ, FUM, BADGE, spotCol, et ses couleurs dans le CSS ([data-skin=nom]). Son image dans le menu se fait toute seule (apFait).
 //     (Les quatre apparences d'origine n'ont pas de HAB : leurs dessins sont directement dans marbleSprites, tileSprite, drawFlap, drawFlashes, breakTile…)
-//   · Ajouter un message en ligne : l'envoyer avec NET.T.ev("nom",{…}) et le lire dans netEv. Toujours vérifier ce qu'on reçoit :
-//     chez l'hôte, qui l'envoie et si c'est permis ; chez un invité, chaque valeur (okK, okTurn, okStart).
+//   · Ajouter un message en ligne : l'envoyer avec NET.T.ev("nom",{…}) et le lire dans netEv (chez l'hôte) ou netHote (chez un invité). Toujours vérifier
+//     ce qu'on reçoit : chez l'hôte, qui l'envoie et si c'est permis ; chez un invité, chaque valeur (okK, okTurn, okStart). Un joueur qui revient relit
+//     tous les messages de la manche : ce que fait un message ne doit dépendre que de lui et de l'état de la partie, jamais de l'heure.
 //   · Toucher à la physique : en ligne, chaque téléphone doit trouver exactement le même résultat, au bit près. Donc, dans
 //     physStep, step, removeTile, la partie 5 bis et ce qu'ils appellent : le hasard vient de grnd() (jamais Math.random), les sinus et les
 //     cosinus sont arrondis, et rien ne dépend de l'heure, du dessin, de l'apparence ni de la taille de l'écran.
@@ -1262,7 +1264,7 @@ function newGame(cfg){winKey=null;clearTimeout(WINT);stopFireworks();card.classL
   if(!cfg){if(MT.t0<0)MT.t0=rnd(players.length);turn=(MT.t0+MT.r-1)%players.length;MT.rp={}}else turn=cfg.turn; // le premier joueur change à chaque manche
   over=false;phase="settle";wc=null;simT=0;calm=0;arrSeq=0;layoutWheel();bn.classList.remove("run");syncScores();
   GS=cfg&&typeof cfg.seed==="number"?cfg.seed|0:(Math.random()*4294967296)|0; // la graine des petites poussées (la même sur tous les téléphones)
-  if(netHost()){NET.lastPh="";NET.T.ev("start",{roles:JSON.parse(JSON.stringify(roles)),names:NET.names,cols:tcs,mb:place,turn:turn,ord:NET.ord,seed:GS,mt:{R:MT.R,r:MT.r,sc:MT.sc,ar:MT.ar,rp:MT.rp,ls:MT.ls,seq:MT.seq,cr:MT.cr}})} // en ligne : les autres téléphones partent de la même manche
+  if(netHost()){NET.lastPh="";NET.ackT=performance.now();sesGarde();NET.T.ev("start",{roles:JSON.parse(JSON.stringify(roles)),names:NET.names,cols:tcs,mb:place,turn:turn,ord:NET.ord,seats:NET.seats,aw:Object.keys(NET.away),seed:GS,mt:{R:MT.R,r:MT.r,sc:MT.sc,ar:MT.ar,rp:MT.rp,ls:MT.ls,seq:MT.seq,cr:MT.cr}})} // en ligne : les autres téléphones partent de la même manche
   marbles.forEach(rebondNeuf);placeCases(); // après l'envoi de la graine : tous les téléphones tirent les mêmes rebonds, les mêmes cases spéciales et les mêmes pièces
   modal.hidden=true;statOld();ui();
 }
@@ -1304,7 +1306,7 @@ function isOpt(i,c){return opts().some(function(o){return o[0]===i&&o[1]===c})}
 function arrived(p){return marbles.filter(function(m){return m.p===p&&m.arr}).length}
 // remet l'écran d'accord avec l'état : nom, roue et deck, aide au choix, scores ; en ligne, annonce la phase
 function ui(){
-  if(!players)return;
+  if(!players||NET&&NET.vite)return; // (pendant un long rattrapage : une seule fois, à la fin)
   var p=over&&winKey?winKey:players[turn];
   dot.style.color=col(p);dot.classList.add("on");
   var nm=pname(p)+(NET&&NET.away&&NET.away[p]&&!over?" · hors ligne":"");if(txt.textContent!==nm)txt.textContent=nm; // le nom seulement (et « hors ligne » si on l'attend) : la bille qui rayonne, la roue qui brille et les tuiles qui clignotent montrent quoi faire
@@ -1444,14 +1446,15 @@ function spin(cs,ci){
   phase="wheel";var R0=lsOn()&&NET.sp&&NET.sp.tn===NET.tn?NET.sp:spinRoll();wc=R0.k;var pris=prendre(players[turn],cs,ci); // en ligne : le tirage décidé au début du tour
   var t=R0.t,cur=rot%360,d=(t-cur+360)%360;
   var add=360*R0.n+d,dur=R0.dur;rot+=add;if(netHost())NET.T.ev("spin",{tn:NET.tn,cs:pris,ci:TU.ci});wheel.style.transition="transform "+dur+"ms cubic-bezier(.15,.7,.2,1)";wheel.style.transform="rotate("+rot+"deg)";roueFx();ui();sfxTicks(add,dur);
-  later(function(){
-    if(phase!=="wheel")return;roueStop();
-    if(!opts().length){
-      if(wc!=="arc"&&bopts().length){phase="build";ui();if(lsAq())return;if(isBot())later(botBuild,1900);return} // plus de tuile de cette couleur : on en reconstruit une
-      if(netHost())NET.T.ev("pass",{});passTxt();later(next,1300);return} // (aucun trou libre : n'arrive pas en pratique)
-    phase="pick";ui();if(lsAq())return; // (en ligne : un invité a déjà choisi pendant que notre roue tournait)
-    if(isBot())later(botMove,1700);
-  },dur+150);
+  later(roueFinie,dur+150);
+}
+function roueFinie(){ // la roue s'est arrêtée (chez l'hôte, ou en local)
+  if(phase!=="wheel")return;roueStop();
+  if(!opts().length){
+    if(wc!=="arc"&&bopts().length){phase="build";ui();if(lsAq())return;if(isBot())later(botBuild,1900);return} // plus de tuile de cette couleur : on en reconstruit une
+    if(netHost())NET.T.ev("pass",{});passTxt();later(next,1300);return} // (aucun trou libre : n'arrive pas en pratique)
+  phase="pick";ui();if(lsAq())return; // (en ligne : un invité a déjà choisi pendant que notre roue tournait)
+  if(isBot())later(botMove,1700);
 }
 function passTxt(){txt.textContent=okK(wc)?"Aucune tuile "+C[wc].n+" : tour passé":"Tour passé"}
 function spinRoll(){ // un tirage de la roue : une zone (selon sa largeur), puis un arrêt bien à l'intérieur
@@ -1561,14 +1564,15 @@ function standHTML(rp){ // les lignes du classement ; rp : montrer aussi les poi
       (rp?'<small>'+((MT.rp[p]||0)<0?"−"+fmtPts(-MT.rp[p]):"+"+fmtPts(MT.rp[p]||0))+'</small>':'')+'<b>'+fmtPts(MT.sc[p]||0)+'</b></span></div>'}).join("")+'</div>';
 }
 function roundCard(by){ // entre deux manches : le classement ; la manche suivante part toute seule après 9 s (ou avec le bouton)
-  SCR="manche";var gl=gid,host=!NET||!NET.on||NET.host,go=performance.now()+1400+9000;
+  SCR="manche";var gl=gid,go=performance.now()+1400+9000,host=function(){return !NET||!NET.on||NET.host}; // (host peut changer : un invité devient l'arbitre)
   later(function(){if(SCR!=="manche")return;syncScores();cardReset();
     card.innerHTML='<h2>Manche '+MT.r+' / '+MT.R+'</h2><p class="sub">'+escH(pname(by))+' a mis ses '+M+' billes à l’arrivée.</p>'+standHTML(true)+
-      '<p class="osub" id="rcd"></p>'+(host?'<button class="btn go" id="rnext">Manche suivante</button>':'');
+      '<p class="osub" id="rcd"></p>';
     modal.hidden=false;if(!RM)card.classList.add("cin2");
     (function tick(){if(SCR!=="manche"||gid!==gl)return;var el=$("#rcd"),s=Math.max(0,Math.ceil((go-performance.now())/1000));
+      if(host()&&!$("#rnext"))card.insertAdjacentHTML("beforeend",'<button class="btn go" id="rnext">Manche suivante</button>');
       if(el)el.textContent="La manche "+(MT.r+1)+" commence dans "+s+" s";
-      if(s<=0&&host){nextRound();return}setTimeout(tick,250)})();
+      if(s<=0&&host()){nextRound();return}setTimeout(tick,250)})();
   },1400); // on laisse d'abord les derniers points s'envoler jusqu'aux scores
 }
 function syncScores(){players.forEach(function(p){DSC[p]=MT.sc[p]||0;delete DSA[p]})} // les scores affichés rattrapent les vrais
@@ -1586,10 +1590,10 @@ function winner(){
 // annonce le tour (bandeau qui traverse l'écran), puis laisse tourner la roue ; en ligne, l'hôte tire la roue ici et l'envoie
 // ag : 0 un autre joueur, 1 il relance la roue (il vient de reconstruire une case), 2 son deuxième tour de « Tour double » (voir tourVar)
 function startTurn(ag){
-  ag=ag||0;tourVar(ag);
+  ag=ag||0;var ph=netHost()?phPrend():null;tourVar(ag);
   SCOREON=true; // les points comptent dès le premier tour (pas pendant la mise en place des billes)
-  if(netHost()){NET.tn=(NET.tn||0)+1;NET.aq=null;NET.sp=spinRoll();NET.sp.tn=NET.tn;NET.sp.dur=Math.round(NET.sp.dur); // le tirage de la roue de ce tour
-    NET.T.ev("turn",{turn:turn,tn:NET.tn,ag:ag,sp:{k:NET.sp.k,t:NET.sp.t,n:NET.sp.n,dur:NET.sp.dur}})}
+  if(netHost()){sesGarde();NET.tn=(NET.tn||0)+1;NET.aq=null;NET.sp=spinRoll();NET.sp.tn=NET.tn;NET.sp.dur=Math.round(NET.sp.dur); // le tirage de la roue de ce tour
+    var dt={turn:turn,tn:NET.tn,ag:ag,sp:{k:NET.sp.k,t:NET.sp.t,n:NET.sp.n,dur:NET.sp.dur}};NET.T.ev("turn",dt);phGarde(ph,dt)}
   phase="turn";ui();var ms=annonce(ag);
   if(NET)NET.spinQ=null;
   later(function(){if(phase!=="turn")return;phase="spin";ui();if(isBot())later(botSpin,ag===1?500:1000);else if(netHost()&&NET.spinQ===turn){NET.spinQ=null;spin()}},ms);
@@ -1610,10 +1614,12 @@ function settled(){
   if(TU.op)orFini();
   if(jeu&&!TU.rel&&++TU.nc%PCOUPS===0)posePiece();
   POSE=true; // la chute est finie : le plateau pourra se figer (restCheck)
-  if(lsOn()){SNAPQ=true; // en ligne : une photo du monde à la fin de chaque chute, puis toutes les 30 pas (voir lsTick)
-    if(NET.host)NET.sset=FST;
-    else{LSET=true;PTW=1;if(phase==="settle")SCOREON=true;else marbles.forEach(closeWin);NET.pumpReq=true;return}} // un invité attend le message turn de l'hôte
-  if(phase==="settle"){startTurn();return}
+  if(lsOn()){SNAPQ=true;NET.sset=FST; // en ligne : une photo du monde à la fin de chaque chute, puis toutes les 30 pas (voir lsTick)
+    if(!NET.host){LSET=true;PTW=1;if(phase==="settle")SCOREON=true;else marbles.forEach(closeWin);NET.pumpReq=true;return}} // un invité attend le message turn de l'hôte
+  suite();
+}
+function suite(){ // la chute est finie (chez l'hôte, ou en local) : on compte les points, puis le tour suivant ou la fin de la manche
+  if(phase==="settle"){PTW=0;startTurn();return}
   marbles.forEach(closeWin); // les chutes encore ouvertes sont comptées
   PTW=1;afterPts(function(){PTW=0;if(over)return;var w=winner();if(w)roundEnd(w);else next()}); // la suite attend que les points soient arrivés
 }
@@ -1704,7 +1710,7 @@ function botMove(){
 function end(w,why){if(netHost())NET.T.ev("end",{w:w,why:why||"",sc:MT.sc,ar:MT.ar});var lose=phoneLoses(w);winLose=lose;(lose?sfxLose:sfxWin)();var neuf=victoire(w);
   over=true;winKey=w;syncScores();ui();SCR="fin";homeOff();pgOff();
   var n=MT.sc[w]||0,pts=fmtPts(n)+" point"+(n>1?"s":""),tie=why==="arr"?"Égalité de points : "+pname(w)+" a mis plus de billes à l’arrivée.":why==="first"?"Égalité de points et de billes : "+pname(w)+" a atteint son score en premier.":"";
-  card.innerHTML='<canvas id="wdc" class="wdot"></canvas><h2>'+(lose?'Défaite…':'Victoire '+escH(deN(pname(w)))+' !')+'</h2><p class="sub">'+escH((lose?pname(w)+" gagne avec ":"Avec ")+pts+"."+(tie?" "+tie:""))+'</p>'+victHTML(neuf)+(NET&&NET.on?'<div id="rel"></div><p class="osub" id="rest"></p><button class="btn go" id="ore"><span class="sh"></span>Rejouer</button>'+(NET.host?'<button class="btn go" id="osalon">Retour au salon</button>':'')+'<button class="btn go" id="oquit">Quitter</button>':standHTML(false)+'<button class="btn go pulse" id="again"><span class="sh"></span>Rejouer</button><button class="btn go" id="tomenu">Retour au salon</button>');if(NET&&NET.on)reInit();
+  card.innerHTML='<canvas id="wdc" class="wdot"></canvas><h2>'+(lose?'Défaite…':'Victoire '+escH(deN(pname(w)))+' !')+'</h2><p class="sub">'+escH((lose?pname(w)+" gagne avec ":"Avec ")+pts+"."+(tie?" "+tie:""))+'</p>'+victHTML(neuf)+(NET&&NET.on?'<div id="rel"></div><p class="osub" id="rest"></p><button class="btn go" id="ore"><span class="sh"></span>Rejouer</button>'+'<button class="btn go" id="oquit">Quitter</button>':standHTML(false)+'<button class="btn go pulse" id="again"><span class="sh"></span>Rejouer</button><button class="btn go" id="tomenu">Retour au salon</button>');if(NET&&NET.on){reInit();sesGarde()}
   card.classList.add("wincard");card.classList.remove("cin","cin2");clearTimeout(WINT);if(neuf)apVont();
   if(lose){card.style.opacity="";modal.hidden=false;if(!RM)card.classList.add("cin2");return} // la défaite : ni feu d'artifice ni lumière, la fenêtre arrive simplement
   card.style.opacity=RM?"":"0";modal.hidden=false;startFireworks(w); // le feu d'artifice part des billes gagnantes
@@ -2399,6 +2405,8 @@ function phoneLoses(w){return NET&&NET.on?w!==NET.me:roles[w]==="bot"} // en lig
 // Un téléphone crée la partie (l'hôte), les autres la rejoignent avec un code de 4 caractères. Firebase sert seulement de facteur :
 // il transmet les messages d'un téléphone aux autres. L'hôte est l'arbitre : il tire la roue, joue les bots, vérifie les coups et
 // annonce les tours, les manches et la fin. Chaque téléphone calcule lui-même les chutes (voir « Chaque téléphone calcule les billes »).
+// On peut toujours revenir : si l'appli se ferme, le téléphone relit les messages de la manche et reprend sa place (voir « Revenir dans sa partie »).
+// Et si c'est l'hôte qui ne revient pas, un autre téléphone devient l'arbitre (voir « L'hôte ne revient pas »).
 var FB_CONFIG={"databaseURL":"https://bizbille-default-rtdb.firebaseio.com","projectId":"bizbille"}; // l'adresse de la base Firebase (remplie dans l'application ; vide ici : pas de jeu en ligne dans la page de Claude)
 var FB_SDK="fb/",FB_CDN=FB_SDK; // les fichiers Firebase : dans l'application, sinon sur internet
 var NET=null;
@@ -2420,8 +2428,10 @@ function inTime(p,ms){return new Promise(function(ok,ko){var t=setTimeout(functi
 function netCode(){var A="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<4;i++)s+=A.charAt(rnd(A.length));return s}
 
 // --- le facteur : Firebase (Realtime Database) ---
+// Un message ne s'efface jamais avant la fin du salon : un téléphone qui revient relit la manche depuis son début (passe). Ceux de l'arbitre portent une
+// clé numérotée (netCle), donc toujours dans l'ordre ; ceux des autres, une clé donnée par Firebase, qui se range avant.
 function fbTransport(){
-  var db=null,base=null,me=null,cb=null,hs=[];
+  var db=null,base=null,me=null,cb=null,hs=[],la=false,co=false,tp=-1e9,tr=0; // la : on s'annonce présent ; co : la connexion est bonne ; tp, tr : la dernière annonce, la prochaine
   // charge Firebase et ouvre la base (une seule fois)
   function boot(){if(db)return Promise.resolve(db);
     var get=function(base){return loadScript(base+"firebase-app-compat.js").then(function(){return loadScript(base+"firebase-database-compat.js")})};
@@ -2429,53 +2439,71 @@ function fbTransport(){
     return p.then(function(){var fb=window.firebase,app=fb.apps&&fb.apps.length?fb.app():fb.initializeApp(FB_CONFIG);db=app.database();
       if(window.BZ_FB_EMU){var hp=String(window.BZ_FB_EMU).split(":");db.useEmulator(hp[0],+hp[1])} // pour les essais seulement
       return db})}
-  // écoute un endroit de la base et retient comment arrêter
-  function on(path,kind,fn){var r=db.ref(path);r.on(kind,fn,function(){});hs.push([r,kind,fn])}
+  // écoute un endroit de la base (son chemin, ou une recherche) et retient comment arrêter
+  function on(q,kind,fn){var r=typeof q==="string"?db.ref(q):q;r.on(kind,fn,function(){});hs.push([r,kind,fn])}
+  function rien(){} // (une écriture refusée ne doit rien casser)
+  function moi(){return {n:me.n,h:NET&&NET.host?1:0}}
+  // « je suis là » : dans la liste des présents. Si notre connexion coupe (appli fermée, réseau perdu…), Firebase nous en retire, mais le salon reste
+  function present(){if(!base||!la)return;tp=performance.now();var r=db.ref(base+"/m/"+me.id);r.onDisconnect().remove(rien);r.set(moi(),rien)}
+  // un message de la liste
+  function lu(s){var v=s.val();if(cb&&v&&v.k)cb.ev(v.f,v.k,v.d,s.key)}
   return {
     exists:function(code){return boot().then(function(){return db.ref("rooms/"+code+"/m").once("value").then(function(s){return s.exists()})})},
-    open:function(code,info,callbacks){me=info;cb=callbacks;return boot().then(function(){base="rooms/"+code;var mr=db.ref(base+"/m/"+me.id),hi={n:me.n,h:me.h?1:0};
+    etat:function(code){return boot().then(function(){return db.ref("rooms/"+code+"/s").once("value")}).then(function(s){return s.val()})}, // où en est un salon (netEtat), ou null s'il n'existe plus
+    // me.h : l'hôte crée le salon ; me.re : on revient, et on relit à partir de cette clé
+    open:function(code,info,callbacks){me=info;cb=callbacks;return boot().then(function(){base="rooms/"+code;la=true;
       // l'hôte part d'un salon tout propre : un vieux salon abandonné avec le même code peut traîner dans la base
-      return (me.h?db.ref(base).remove():Promise.resolve()).then(function(){return mr.set(hi)}).then(function(){
-        // Connexion perdue (appli en arrière-plan, réseau coupé…) : Firebase nous retire de la liste des présents, mais le salon
-        // reste, et les autres nous attendent un moment (voir netMem). Chaque fois que la connexion revient, on se réannonce.
-        mr.onDisconnect().remove();
-        on(".info/connected","value",function(s){if(s.val()!==true||!base)return;mr.onDisconnect().remove();mr.set(hi)});
-        on(base+"/m","value",function(s){if(cb)cb.mem(s.val()||{})});
-        on(base+"/e","child_added",function(s){var v=s.val();if(!cb||!v||!v.k)return;var d=null;try{d=JSON.parse(v.d)}catch(e){}cb.ev(v.f,v.k,d)});
-        on(base+"/s","value",function(s){var v=s.val();if(!cb||!v)return;var d=null;try{d=JSON.parse(v)}catch(e){}if(d)cb.st(d)});
+      return (me.h?db.ref(base).remove():Promise.resolve()).then(function(){return db.ref(base+"/m/"+me.id).set(moi())}).then(function(){if(!cb)return;
+        var e=db.ref(base+"/e");
+        on(".info/connected","value",function(s){co=s.val()===true;if(co)present();if(cb)cb.co(co)}); // chaque fois que la connexion revient, on se réannonce
+        on(base+"/m","value",function(s){var v=s.val()||{};
+          if(la&&co&&!v[me.id]){clearTimeout(tr);tr=setTimeout(function(){if(co)present()},Math.max(0,1000-performance.now()+tp))} // Firebase vient de retirer notre ancienne connexion : on est toujours là
+          if(cb)cb.mem(v)});
+        if(me.re){on(e.orderByKey().startAt(me.re),"child_added",lu);on(e.orderByKey().startAt(e.push().key).endAt("-~"),"child_added",lu)}
+        else on(base+"/e","child_added",lu);
+        on(base+"/s","value",function(s){var v=s.val(),d=null;if(v)try{d=JSON.parse(v)}catch(x){}if(cb&&(d||!v))cb.st(d)});
       })})},
-    ev:function(k,d){if(db&&base)db.ref(base+"/e").push({f:me.id,k:k,d:JSON.stringify(d)})},
-    st:function(d){if(db&&base)db.ref(base+"/s").set(JSON.stringify(d))},
+    passe:function(cle){return db.ref(base+"/e").orderByKey().startAt(cle).once("value").then(function(s){var L=[];s.forEach(function(c){var v=c.val();L.push([c.key,v.f,v.k,v.d])});return L})}, // les messages déjà là, à partir de cette clé
+    ev:function(k,d){if(!db||!base)return;var c=netCle(k),r=db.ref(base+"/e");(c?r.child(c):r.push()).set({f:me.id,k:k,d:JSON.stringify(d)},rien)},
+    releve:function(c,d,fn){if(db&&base)db.ref(base+"/e/"+c).set({f:me.id,k:"host",d:JSON.stringify(d)},function(e){fn(!e)})}, // un message host à cette clé ; fn(false) si elle est déjà prise (une clé ne s'écrit qu'une fois)
+    st:function(d){if(db&&base)db.ref(base+"/s").set(JSON.stringify(d),function(e){if(!e&&cb)cb.ack()})}, // cb.ack : c'est bien arrivé
+    la:function(on){la=on;if(!db||!base)return;if(on)present();else db.ref(base+"/m/"+me.id).remove(rien)}, // on s'absente (une autre application à l'écran), ou on est revenu
     wipe:function(){if(db&&base){try{db.ref(base).remove()}catch(e){}}}, // efface le salon (quand l'hôte n'est jamais revenu)
-    close:function(){hs.forEach(function(h){try{h[0].off(h[1],h[2])}catch(e){}});hs=[];cb=null;
-      if(db&&base){try{if(me&&me.h)db.ref(base).remove();else db.ref(base+"/m/"+me.id).remove()}catch(e){}}base=null}
+    menage:function(code){boot().then(function(){return db.ref("rooms/"+code+"/m").once("value")}).then(function(s){if(!s.exists())return db.ref("rooms/"+code).remove()}).catch(rien)}, // efface un vieux salon où il n'y a plus personne
+    // tout : le salon ferme pour tout le monde ; sinon, on s'en va seul
+    close:function(tout){hs.forEach(function(h){try{h[0].off(h[1],h[2])}catch(e){}});hs=[];cb=null;la=false;clearTimeout(tr);
+      if(db&&base){try{db.ref(tout?base:base+"/m/"+me.id).remove(rien)}catch(e){}}base=null}
   };
 }
-// --- le facteur pour les essais : un canal local entre fenêtres, avec un délai de réseau simulé ---
+// --- le facteur pour les essais : un canal local entre fenêtres, avec un délai de réseau simulé (les messages passés sont dans la mémoire de chaque
+// fenêtre : une fenêtre rouverte ne peut donc pas revenir dans la partie) ---
 function localTransport(){
-  var ch=null,cb=null,me=null,mem={},hb=0,qt=0,Q=[],lat=window.BZ_LAT||[40,120];
+  var ch=null,cb=null,me=null,mem={},hb=0,qt=0,Q=[],lat=window.BZ_LAT||[40,120],la=true,H=[],S=null; // H : les messages passés, S : le dernier état du salon
   // les présents
   function members(){var o={};Object.keys(mem).forEach(function(id){o[id]={n:mem[id].n,h:mem[id].h}});return o}
   // un message arrive
   function handle(m){if(!cb)return;
-    if(m.k==="ev")cb.ev(m.f,m.kind,m.d);
-    else if(m.k==="st")cb.st(m.d);
+    if(m.k==="ev"){H.push([m.c||"-",m.f,m.kind,m.d]);cb.ev(m.f,m.kind,m.d,m.c)}
+    else if(m.k==="st"){S=JSON.stringify(m.d);cb.st(m.d)}
     else if(m.k==="hi"){var was=!!mem[m.id];mem[m.id]={n:m.n,h:m.h,t:performance.now()};if(!was)cb.mem(members())}
     else if(m.k==="bye"){if(mem[m.id]){delete mem[m.id];cb.mem(members())}}}
   // un message arrive après le délai simulé, dans l'ordre
   function deliver(m){var now=performance.now(),at=Math.max(qt,now+lat[0]+Math.random()*(lat[1]-lat[0]));qt=at;Q.push(m);setTimeout(function(){handle(Q.shift())},at-now)}
   // envoie aux autres onglets (self : à nous aussi, comme Firebase)
   function post(m,self){if(!ch)return;ch.postMessage(m);if(self)deliver(m)}
+  // chaque seconde : « je suis là », et ceux qu'on n'entend plus sont partis
+  function beat(){if(la)post({k:"hi",id:me.id,n:me.n,h:NET&&NET.host});var now=performance.now(),gone=false;
+    Object.keys(mem).forEach(function(id){if(id!==me.id&&now-mem[id].t>3500){delete mem[id];gone=true}});if(gone&&cb)cb.mem(members())}
+  function rien(){return Promise.resolve(null)}
   return {
-    exists:function(){return Promise.resolve(true)},
+    exists:function(){return Promise.resolve(true)},etat:function(){return Promise.resolve(S)},passe:function(c){return Promise.resolve(H.filter(function(m){return m[0]>=c}))},wipe:rien,menage:rien,
     open:function(code,info,callbacks){me=info;cb=callbacks;ch=new BroadcastChannel("bizbille-"+code);ch.onmessage=function(e){deliver(e.data)};
       mem[me.id]={n:me.n,h:me.h,t:performance.now()};
-      var beat=function(){post({k:"hi",id:me.id,n:me.n,h:me.h});var now=performance.now(),gone=false;
-        Object.keys(mem).forEach(function(id){if(id!==me.id&&now-mem[id].t>3500){delete mem[id];gone=true}});if(gone&&cb)cb.mem(members())};
       beat();hb=setInterval(beat,1000);setTimeout(function(){if(cb)cb.mem(members())},0);return Promise.resolve()},
-    ev:function(k,d){post({k:"ev",f:me.id,kind:k,d:JSON.parse(JSON.stringify(d))},true)},
-    st:function(d){post({k:"st",d:d},false)},
-    wipe:function(){},
+    ev:function(k,d){post({k:"ev",f:me.id,kind:k,d:JSON.stringify(d),c:netCle(k)},true)},
+    releve:function(c,d,fn){post({k:"ev",f:me.id,kind:"host",d:JSON.stringify(d),c:c},true);setTimeout(function(){fn(true)},lat[1])},
+    st:function(d){S=JSON.stringify(d);post({k:"st",d:d},false);if(cb)cb.ack()},
+    la:function(on){la=on;if(on)beat();else if(ch)ch.postMessage({k:"bye",id:me.id})},
     close:function(){if(!ch)return;try{ch.postMessage({k:"bye",id:me.id})}catch(e){}clearInterval(hb);ch.close();ch=null;cb=null}
   };
 }
@@ -2483,28 +2511,48 @@ function localTransport(){
 function netTransport(){return window.BZ_NET==="local"?localTransport():fbTransport()}
 
 // --- ouvrir, rejoindre, quitter une salle ---
-function netOpen(asHost,code){
+// Dans NET : host, ce téléphone est l'arbitre ; hid, le téléphone de l'arbitre ; ep et sq, sa relève et le numéro de son dernier message (netCle) ; epM, la
+// dernière relève dont on a entendu parler ; rd, la clé d'où relirait un joueur qui revient ; live, une partie est commencée ; tamp, les messages qui
+// arrivent pendant qu'on revient ; vite, on rattrape ; co, notre connexion est bonne ; heard, la dernière fois qu'on a entendu l'hôte ; absT, depuis quand
+// il est absent (0 : il est là) ; ackT et trou, chez l'hôte : son dernier message bien arrivé, et la fin de sa dernière longue coupure ; fx0 et fx1, depuis
+// quand et jusqu'à quand un arbitre plus ancien parle encore ; epX, la dernière relève à suivre quand on relit la manche.
+function netOpen(asHost,code,re){ // re : on revient ; la clé d'où relire (voir netRejoue)
   if(!ONM&&String(NM.s0||"").trim())ONM=String(NM.s0).trim(); // le nom déjà écrit pour le joueur 1, si rien d'autre
-  var T=netTransport(),id=netId(),nm=(ONM||"").trim();
+  var T=netTransport(),id=netId(),nm=(ONM||"").trim().slice(0,14),now=performance.now();
   NET={on:true,host:asHost,code:code,id:id,me:null,seats:{red:null,yellow:null,green:null,blue:null},ord:["red","yellow","green","blue"],rounds:NROUNDS,names:{},T:T,live:false,ok:asHost,
        nonce:Math.random().toString(36).slice(2,9),hid:null,lastSent:0,lastPh:"",members:{},sawHost:asHost,saved:JSON.parse(JSON.stringify(roles)),
        cd:null,cdOn:false,cdT0:0,cdSig:"",pend:false,pendT:0,tick:null,nmT:null,
-       awayT:{},away:{},spinQ:null,heard:performance.now(),hearLast:0,hearT:null,hwd:false,hwT:null,unseatT:null,turnT:null};
-  if(asHost){NET.me="red";HOSTK="red";NET.seats.red={t:"h",id:id,n:nm,r:false}}else NET.hearT=setInterval(netHear,1000);
-  return T.open(code,{id:id,n:nm,h:asHost},{ev:netEv,st:netSt,mem:netMem}).then(function(){
-    if(asHost)netSeats();else T.ev("join",{n:nm,nonce:NET.nonce,v:GAME_VERSION,e:ENG});
+       awayT:{},away:{},spinQ:null,heard:now,hearLast:0,hearT:null,hwd:false,hwT:null,unseatT:null,turnT:null,
+       ep:0,sq:-1,epM:0,rd:"",tamp:re?[]:null,vite:false,q:[],co:true,absT:0,ackT:now,trou:-1e9,priseT:-1e9,clm:null,spT:0,stV:false,stT:0,fx0:0,fx1:-1e9,epX:1e9};
+  if(asHost){NET.me="red";HOSTK="red";NET.seats.red={t:"h",id:id,n:nm,r:false}}
+  NET.hearT=setInterval(netHear,1000);
+  return T.open(code,{id:id,n:nm,h:asHost,re:re},{ev:netRecu,st:netSt,mem:netMem,co:netCo,ack:netAck}).then(function(){
+    if(!NET||NET.T!==T)return;
+    if(asHost){T.ev("host",{});netSeats();sesGarde()}else if(!re)T.ev("join",{n:nm,nonce:NET.nonce,v:GAME_VERSION,e:ENG});
   });
 }
-// ferme tout ce qui concerne le jeu en ligne
-function netClose(){if(!NET)return;Object.keys(NET.awayT||{}).forEach(function(k){clearTimeout(NET.awayT[k])});clearInterval(NET.hearT);clearTimeout(NET.hwT);clearTimeout(NET.unseatT);clearTimeout(NET.turnT);if(DLGK==="hw")dlgClose();
-  clearInterval(NET.retick);clearTimeout(NET.reTimer);clearTimeout(NET.cd);clearTimeout(NET.nmT);clearTimeout(NET.pendT);clearInterval(NET.tick);try{NET.T.close()}catch(e){}roles=NET.saved||roles;NET=null}
-// quitter le salon : on prévient l'hôte, retour à l'accueil
-function netLeave(){if(NET&&NET.on&&!NET.host){try{NET.T.ev("bye",{})}catch(e){}}netClose();gid++;over=true;winKey=null;clearTimeout(WINT);stopFireworks();home()}
+// ferme tout ce qui concerne le jeu en ligne (tout : le salon ferme aussi pour les autres)
+function netClose(tout){if(!NET)return;netTimers();clearInterval(NET.hearT);clearTimeout(NET.stT);if(DLGK==="hw")dlgClose();
+  clearTimeout(NET.nmT);clearTimeout(NET.pendT);clearInterval(NET.tick);try{NET.T.close(tout)}catch(e){}roles=NET.saved||roles;NET=null}
+function netTimers(){ // arrête les minuteries de l'arbitre et celles d'un invité
+  Object.keys(NET.awayT).forEach(function(k){clearTimeout(NET.awayT[k])});NET.awayT={};clearTimeout(NET.hwT);NET.hwT=null;clearTimeout(NET.unseatT);clearTimeout(NET.turnT);
+  clearInterval(NET.retick);NET.retick=null;clearTimeout(NET.reTimer);NET.reTimer=null;clearTimeout(NET.cd);NET.cd=null;NET.cdOn=false;NET.cdSig=""}
+function enPartie(){return lsOn()&&!winKey} // une partie en ligne est commencée, et pas encore gagnée (entre deux manches aussi)
+// quitter le salon, retour à l'accueil. En pleine partie, un invité garde sa place un moment (AWAY_GAME) : il peut revenir avec « En ligne »
+function netLeave(){
+  if(NET&&NET.on&&(NET.host||!enPartie())){if(!NET.host)try{NET.T.ev("bye",{})}catch(e){}sesOublie()}
+  netClose(NET&&NET.host);gid++;over=true;winKey=null;clearTimeout(WINT);stopFireworks();home()}
 // le salon n'existe plus pour nous : accueil, avec l'explication
-function netGone(msg){if(!NET)return;netClose();gid++;over=true;winKey=null;clearTimeout(WINT);stopFireworks();home();dlgInfo(msg)}
+function netGone(msg){if(!NET)return;sesOublie();netClose();retourFerme();gid++;over=true;winKey=null;clearTimeout(WINT);stopFireworks();home();dlgInfo(msg)}
+// La clé numérotée des messages de l'arbitre : h, le numéro de sa relève (0 : le créateur du salon), un tiret, le numéro du message. Les autres n'en ont pas ("").
+function netCle(k){if(!NET||!NET.host)return "";var c=cleH(NET.ep,++NET.sq);if(k==="start"||k==="seat"&&!NET.live)NET.rd=c;return c}
+function cleH(ep,n){return "h"+("00"+ep).slice(-3)+"-"+("00000"+n).slice(-6)}
+function netRang(c){var m=/^h(\d{3})-(\d{6})$/.exec(c||"");return m?[+m[1],+m[2]]:null} // [relève, numéro], ou null
+// Où en est le salon (rooms/CODE/s) : t, n, f : le signe de vie de l'hôte et sa physique ; e : sa relève ; d : la clé d'où relire ; v : la version du jeu ; p : ceux qui y ont une place
+function netEtat(t){return {t:Math.round(t||0),n:NET.n||0,f:FST,e:NET.ep,d:NET.rd,v:GAME_VERSION,p:NET.ord.map(function(k){var s=NET.seats[k];return s&&s.id||""}).filter(Boolean)}}
 var CDMS=3000; // le compte à rebours quand tout le monde est prêt
 // l'hôte annonce les places à tout le monde
-function netSeats(){if(!NET||!NET.host)return;if(!NET.live)hostCheck();NET.T.ev("seat",{seats:NET.seats,ord:NET.ord,rounds:NET.rounds,cd:!!NET.cd});if(!NET.live)lobbyCard()}
+function netSeats(){if(!NET||!NET.host)return;if(!NET.live)hostCheck();NET.T.ev("seat",{seats:NET.seats,ord:NET.ord,rounds:NET.rounds,cd:!!NET.cd});if(!NET.live){NET.T.st(netEtat());lobbyCard()}}
 // Chez un invité : rien de ce que l'hôte envoie n'est utilisé sans être vérifié (couleurs connues, nombres dans les bornes, noms courts).
 function okK(k){return K.indexOf(k)>=0} // une des 6 couleurs
 // un numéro de tour possible
@@ -2518,13 +2566,13 @@ function okStart(d){ // une manche complète et raisonnable : ordre, rôles, 59 
 }
 function netSeatIn(d){ // les places reçues de l'hôte (ordre et couleurs, joueurs, manches)
   if(okSeats(d.ord))NET.ord=d.ord.slice();
-  if(d.seats&&typeof d.seats==="object"){var S2={};NET.ord.forEach(function(k){var v=d.seats[k];S2[k]=v&&typeof v==="object"?{t:v.t==="b"?"b":"h",id:okN(v.id,64),n:okN(v.n,14),r:!!v.r}:null});NET.seats=S2}
+  if(d.seats&&typeof d.seats==="object"){var S2={};NET.ord.forEach(function(k){var v=d.seats[k];S2[k]=v&&typeof v==="object"?{t:v.t==="b"?"b":"h",id:okN(v.id,64),n:okN(v.n,14),r:!!v.r}:null;if(v&&v.t==="b"&&v.rep&&S2[k].id)S2[k].rep=1});NET.seats=S2} // (rep : un bot qui remplace ce joueur, en attendant qu'il revienne)
   if(d.rounds===1||d.rounds===3||d.rounds===5)NET.rounds=d.rounds;
   netKeys();
 }
 function netKeys(){ // ma couleur et celle de l'hôte, d'après les places (elles ne changent plus pendant une partie)
   if(!NET||NET.live)return;var me=null,hk=null,hid=NET.host?NET.id:NET.hid;
-  NET.ord.forEach(function(k){var v=NET.seats[k];if(v&&v.t==="h"){if(v.id===NET.id)me=k;if(v.id===hid)hk=k}});
+  NET.ord.forEach(function(k){var v=NET.seats[k];if(v&&(v.t==="h"||v.rep)){if(v.id===NET.id)me=k;if(v.id===hid)hk=k}});
   NET.me=me;if(hk)HOSTK=hk;
 }
 function netRecolor(a,b){ // une place change de couleur (salon d'attente seulement ; jamais celle d'un joueur absent)
@@ -2588,14 +2636,19 @@ function netPh(){if(!netHost())return;var s=phase+"|"+turn+"|"+wc;if(s===NET.las
 //                     fix (ton coup est refusé : voici l'état), em (une émote : joueur p, numéro e), rend (fin de manche),
 //                     left (un joueur est parti, un bot le remplace), end (la fin : gagnant, départage why, scores),
 //                     re / rs (la revanche), stop (tout le monde retourne au salon d'attente), close (le salon ferme),
-//                     away (un joueur est hors ligne / revenu à temps), back (il est revenu et reprend sa place après un bot)
-// Le signe de vie de l'hôte (deux fois par seconde) passe à part, dans rooms/CODE/s ; les présents sont dans rooms/CODE/m.
+//                     away (un joueur est hors ligne / revenu à temps), back (il est revenu et reprend sa place après un bot),
+//                     host (« c'est moi l'arbitre » : il vient de créer le salon, d'y revenir, ou de prendre le relais ; p, a : la relève et le message d'avant)
+// Le signe de vie de l'hôte (deux fois par seconde) passe à part, dans rooms/CODE/s, avec où en est le salon (netEtat) ; les présents sont dans rooms/CODE/m.
 // L'hôte vérifie tout ce qu'il reçoit (c'est bien le tour de ce joueur, la tuile est permise…) : un invité ne peut pas tricher,
-// et un invité n'écoute que l'hôte (NET.hid, appris dans le message welcome).
+// et un invité n'écoute que l'hôte (NET.hid, appris dans le message welcome, puis à chaque relève).
 function okN(v,n){return typeof v==="string"?v.slice(0,n):""} // du texte reçu, coupé à n caractères (autre chose que du texte : rien)
-function netEv(from,k,d){
-  if(!NET||!NET.on||from===NET.id)return; // nos propres messages nous reviennent : on les ignore
-  if(!d||typeof d!=="object")d={};
+function lit(t){var d=null;try{d=JSON.parse(t)}catch(e){}return d&&typeof d==="object"?d:{}} // le contenu d'un message
+// un message arrive (t : son contenu, c : sa clé). Pendant qu'on revient, on le garde pour netRejoue
+function netRecu(from,k,t,c){if(!NET||!NET.on)return;if(NET.tamp)NET.tamp.push([c,from,k,t]);else netEv(from,k,lit(t),c)}
+function netEv(from,k,d,c){
+  var r=netRang(c);if(r&&k==="host")NET.epM=Math.max(NET.epM,r[0]);
+  if(from===NET.id){if(r&&k==="host"&&NET.host&&(r[0]>NET.ep||r[1]>NET.sq))ailleurs();return} // nos propres messages nous reviennent : on les ignore
+  if(r&&k==="host"&&r[1]===1&&r[0]>NET.ep){if(NET.ok)relaisVu(from,d,r[0]);return} // un joueur a pris le relais de l'hôte absent
   if(NET.host){
     if(k==="join")hostJoin(from,d);
     else if(k==="act")hostAct(from,d);
@@ -2604,11 +2657,16 @@ function netEv(from,k,d){
     return;
   }
   if(NET.ok&&(k==="welcome"||k==="nope"))return; // déjà entré : une seule réponse compte, sinon un autre joueur du salon pourrait prendre la place de l'hôte
-  if(k==="welcome"){if(d&&d.id===NET.id&&d.nonce===NET.nonce){NET.hid=from;NET.ok=true;netSeatIn(d);netCd(!!d.cd);lobbyCard()}return}
+  if(k==="welcome"){if(r&&d.id===NET.id&&d.nonce===NET.nonce){NET.hid=from;NET.ep=r[0];NET.sq=r[1];NET.rd=c;NET.ok=NET.sawHost=true;netSeatIn(d);netCd(!!d.cd);lobbyCard();sesGarde()}return}
   if(k==="nope"){if(d&&d.id===NET.id&&d.nonce===NET.nonce){netBack(okN(d.why,300)||"Impossible de rejoindre cette partie.");updCheck(true)}return}
   if(!NET.ok)return; // ce qui s'est passé avant notre arrivée ne nous concerne pas
-  if(NET.hid&&from!==NET.hid)return; // seuls les messages de l'hôte comptent : un autre joueur ne peut pas se faire passer pour lui
-  NET.heard=performance.now();if(NET.hwd&&!NET.hwT)netHostBack(); // l'hôte est là
+  if(from!==NET.hid||!r||r[0]!==NET.ep||r[1]<=NET.sq)return; // seuls les messages de l'hôte comptent, une fois chacun : un autre joueur ne peut pas se faire passer pour lui
+  NET.sq=r[1];NET.heard=performance.now();if(NET.hwd&&!NET.hwT)netHostBack(); // l'hôte est là
+  if(k==="start"||k==="seat"&&!NET.live)NET.rd=c;
+  netHote(k,d);
+}
+function netHote(k,d){ // chez un invité : ce que dit l'arbitre
+  if(k==="host"){renvoie();return}
   if((k==="away"||k==="left"||k==="back")&&!okK(d.k))return;
   if(k==="away"){if(d.on)NET.away[d.k]=1;else delete NET.away[d.k];if(NET.live&&tiles)ui();return}
   if(k==="seat"){netSeatIn(d);netCd(!!d.cd);NET.pend=false;
@@ -2675,27 +2733,29 @@ function netMT(d){ // chez un invité : les scores envoyés par l'hôte (des nom
 function netClientStart(d){
   if(!RAPIER){NET.pending=d;return}
   if(!okStart(d))return;
-  if(NET.me&&d.roles[NET.me]!=="human"){netGone("La partie a recommencé sans toi.");return}
+  netSeatIn({ord:d.ord,seats:d.seats});
+  if(NET.me&&d.roles[NET.me]!=="human"&&d.roles[NET.me]!=="bot"){netGone("La partie a recommencé sans toi.");return} // (un bot : il joue à ma place, je vais la reprendre)
+  clearTimeout(NET.hwT);NET.hwT=null;NET.away={};(Array.isArray(d.aw)?d.aw:[]).forEach(function(q){if(okK(q))NET.away[q]=1});
   NET.re=null;NET.reEnd=0;
   NET.ord=d.ord.slice();
   var mt=d.mt&&typeof d.mt==="object"?d.mt:{};MT=mtNew(1);netMT(mt);if(mt.r===1||!mt.r){DSC={};DSA={}} // une nouvelle partie, ou la manche suivante
+  var np=d.ord.filter(function(k){return d.roles[k]==="human"||d.roles[k]==="bot"}).length;MT.t0=((d.turn-MT.r+1)%np+np)%np;NET.rounds=MT.R; // qui a commencé la première manche (si je deviens l'arbitre)
   var nm=d.names&&typeof d.names==="object"?d.names:{};roles={};NET.names={};
   K.forEach(function(k){roles[k]=NET.ord.indexOf(k)>=0&&(d.roles[k]==="human"||d.roles[k]==="bot")?d.roles[k]:"off";if(okN(nm[k],14))NET.names[k]=okN(nm[k],14)});
-  NET.live=true;NET.q=[];NET.qt=0;NET.tn=0;NET.sp=null;NET.spun=false;NET.pending=null;
-  newGame(d);
+  NET.live=true;NET.q=[];NET.qt=0;NET.tn=0;NET.sp=null;NET.spun=false;NET.spT=0;NET.pending=null;
+  newGame(d);if(!NET.vite)sesGarde();if(document.hidden)NET.T.la(false);
 }
 // --- qui est là : chacun s'annonce dans le salon ; Firebase retire celui dont la connexion coupe ---
-// Changer d'application (ou une petite coupure de réseau) ne doit pas faire perdre sa place :
-//   · un invité qui disparaît garde sa place un moment (AWAY_GAME en partie, AWAY_LOBBY dans le salon d'attente) ;
-//     si c'est à lui de jouer, on l'attend (son nom affiche « hors ligne ») ; après ce délai, un bot joue pour lui,
-//     mais dès qu'il revient, il reprend sa place (message back). Dans le salon d'attente, il n'est plus « prêt ».
-//   · si c'est l'hôte qui disparaît (ou se tait), les invités l'attendent avec une fenêtre « En attente de l'hôte… »,
-//     jusqu'à HOST_WAIT ; s'il ne revient pas, le salon se ferme.
-//   · un invité qui quitte pour de bon prévient l'hôte (message bye) : sa place est libérée tout de suite, comme avant.
-var AWAY_GAME=+window.BZ_AWAY||30000,AWAY_LOBBY=+window.BZ_AWAY||60000,HOST_WAIT=+window.BZ_HOSTWAIT||180000; // ms (BZ_… : pour les essais)
+// Quitter le jeu, changer d'application, perdre le réseau : rien de tout ça ne doit faire perdre sa place.
+//   · En partie, celui qui s'en va (l'appli se ferme, passe en arrière-plan, « Quitter le salon »…) est « hors ligne » : on l'attend AWAY_GAME. Ensuite, un bot
+//     joue pour lui (message left), mais dès qu'il revient, même bien plus tard, il reprend sa place (message back).
+//   · Dans le salon d'attente, sa place est gardée AWAY_LOBBY (il n'est plus « prêt »), puis elle se libère. L'hôte, lui, est attendu HOST_WAIT ; s'il ne
+//     revient pas, le salon se ferme. « Quitter le salon » libère la place tout de suite (message bye).
+//   · En partie, l'hôte a les mêmes AWAY_GAME que les autres : voir « L'hôte ne revient pas ».
+var AWAY_GAME=+window.BZ_AWAY||60000,AWAY_LOBBY=+window.BZ_AWAY||60000,HOST_WAIT=+window.BZ_HOSTWAIT||180000; // ms (BZ_… : pour les essais)
 // la liste des présents a changé
 function netMem(ms){
-  if(!NET)return;NET.members=ms;
+  if(!NET)return;NET.members=ms;if(NET.tamp||!NET.ok)return;
   if(NET.host){var ch=false;
     NET.ord.forEach(function(k){var s=NET.seats[k];if(!s||!s.id||s.id===NET.id)return;var here=!!ms[s.id];
       if(s.t==="h"&&!here&&!NET.awayT[k]){ // il vient de disparaître : on lui garde sa place
@@ -2703,40 +2763,202 @@ function netMem(ms){
         NET.T.ev("away",{k:k,on:1});
         NET.awayT[k]=setTimeout(function(){if(!NET)return;delete NET.awayT[k];netDrop(k)},NET.live?AWAY_GAME:AWAY_LOBBY);
         if(NET.live)ui()}
-      else if(s.t==="h"&&here&&NET.awayT[k]){ // revenu à temps
+      else if(s.t==="h"&&here&&(NET.awayT[k]||NET.away[k])){ // revenu à temps
         clearTimeout(NET.awayT[k]);delete NET.awayT[k];delete NET.away[k];NET.T.ev("away",{k:k,on:0});if(NET.live)ui()}
-      else if(s.t==="b"&&s.rep&&here&&NET.live){ // revenu après qu'un bot l'a remplacé : il reprend sa place
-        NET.seats[k]={t:"h",id:s.id,n:s.n,r:false};roles[k]="human";delete NET.away[k];NET.T.ev("back",{k:k});ch=true;ui()}
+      else if(s.t==="b"&&s.rep&&here&&NET.live){netRend(k);ch=true} // revenu après qu'un bot l'a remplacé
     });
     if(ch){netSeats();if(NET.re)reCheck()}
-  }else{var here=Object.keys(ms).some(function(id){return ms[id]&&ms[id].h});
-    if(here){NET.sawHost=true;if(NET.hwT){clearTimeout(NET.hwT);NET.hwT=null}netHear()}
-    else if(NET.sawHost&&!NET.hwT){NET.hwT=setTimeout(function(){if(!NET)return;NET.hwT=null;try{NET.T.wipe()}catch(e){}netGone("L’hôte a quitté le salon.")},HOST_WAIT);netHostAway()}}
+  }else if(NET.live)netHear();
+  else if(ms[NET.hid]){NET.sawHost=true;if(NET.hwT){clearTimeout(NET.hwT);NET.hwT=null}netHear()}
+  else if(NET.sawHost&&!NET.hwT){NET.hwT=setTimeout(function(){if(!NET)return;NET.hwT=null;try{NET.T.wipe()}catch(e){}netGone("L’hôte a quitté le salon.")},HOST_WAIT);netHostAway()}
 }
-function netDrop(k){ // le joueur n'est pas revenu à temps, ou il est parti pour de bon : un bot joue pour lui (en partie) ou sa place se libère
+function netRend(k){ // chez l'hôte : le joueur k est revenu, le bot lui rend sa place
+  var s=NET.seats[k];NET.seats[k]={t:"h",id:s.id,n:s.n,r:false};roles[k]="human";delete NET.away[k];NET.T.ev("back",{k:k});if(NET.re&&NET.re[k]==="q")NET.re[k]="";ui()}
+function netDrop(k,plus){ // le joueur n'est pas revenu à temps, ou il est parti pour de bon : un bot joue pour lui (en partie) ou sa place se libère (plus : son tour reprendra plus tard, voir devientHote)
   if(!NET||!NET.host)return;var s=NET.seats[k];if(!s||s.t!=="h")return;
   if(NET.awayT[k]){clearTimeout(NET.awayT[k]);delete NET.awayT[k]}delete NET.away[k];
   if(NET.live){NET.seats[k]={t:"b",n:s.n,rep:1,id:s.id};roles[k]="bot";NET.T.ev("left",{k:k});if(NET.re&&(k in NET.re))NET.re[k]="q";
-    if(!over&&players&&players[turn]===k){ // c'était son tour : le bot le joue (sauf s'il revient d'ici là)
-      if(phase==="spin")later(function(){if(roles[k]==="bot"&&players[turn]===k&&phase==="spin")botSpin()},1000);
-      else if(phase==="pick")later(function(){if(roles[k]==="bot"&&players[turn]===k&&phase==="pick")botMove()},1700);
-      else if(phase==="build")later(function(){if(roles[k]==="bot"&&players[turn]===k&&phase==="build")botBuild()},1900)}
+    if(!over&&players&&players[turn]===k&&!plus)botJoue(k); // c'était son tour
     ui()}
   else NET.seats[k]=null;
   netSeats();if(NET.re)reCheck();
 }
+function botJoue(k){ // un bot joue pour k, là où en est son tour (sauf si k revient d'ici là)
+  var ph=phase,f=ph==="spin"?botSpin:ph==="pick"?botMove:ph==="build"?botBuild:null;
+  if(f)later(function(){if(roles[k]==="bot"&&players[turn]===k&&phase===ph)f()},ph==="spin"?1000:ph==="pick"?1700:1900);
+}
 function hostBye(from){NET.ord.forEach(function(k){var s=NET.seats[k];if(s&&s.t==="h"&&s.id===from)netDrop(k)})} // un invité est parti pour de bon
 // Un invité surveille l'hôte : en partie, l'hôte envoie un signe de vie deux fois par seconde. S'il se tait plus de 4 s (son appli est
 // passée en arrière-plan, sa connexion a coupé…), la fenêtre « En attente de l'hôte… » l'explique ; elle se ferme dès qu'il revient.
-function netHear(){if(!NET||NET.host)return;var now=performance.now();
-  if(NET.hearLast&&now-NET.hearLast>3000)NET.heard=now; // c'est nous qui étions en arrière-plan : on ne compte pas ce temps-là
-  NET.hearLast=now;
-  if(NET.hwT||NET.live&&now-NET.heard>4000)netHostAway();else if(NET.hwd)netHostBack();
+function netHear(){if(!NET||NET.host||NET.tamp||!NET.ok)return;var now=performance.now(),e;
+  if(NET.hearLast&&now-NET.hearLast>3000){NET.heard=now;NET.absT=0} // c'est nous qui étions en arrière-plan : on ne compte pas ce temps-là
+  NET.hearLast=now;var muet=NET.live&&now-NET.heard>4000;
+  if(!NET.live||!NET.co)NET.absT=0;else if(NET.members[NET.hid]&&!muet)NET.absT=0;else if(!NET.absT)NET.absT=NET.members[NET.hid]?NET.heard:now;
+  if(NET.live?muet:NET.hwT)netHostAway();else if(NET.hwd)netHostBack();
+  if(NET.hwd&&(e=$("#hwt")))e.textContent=hwTxt();
+  if(NET.live)relaisVeille(now);
 }
+function hwTxt(){if(!NET.co)return "Ta connexion internet est coupée. La partie reprendra dès qu’elle reviendra.";
+  var s=NET.live&&NET.absT?Math.ceil((AWAY_GAME-performance.now()+NET.absT)/1000):0;
+  return !NET.absT?"La partie reprendra dès son retour.":s>0?"La partie reprendra dès son retour, ou avec un bot à sa place dans "+s+" s.":"Un bot prend sa place…"}
 function netHostAway(){if(!NET||NET.host||DLGK==="hw"||!dlgw.hidden)return; // une autre fenêtre est ouverte (une question…) : on attend qu'elle se ferme
-  NET.hwd=true;dlg('<h2>En attente de l’hôte…</h2><p class="osub">La partie reprendra dès son retour.</p><button class="btn go" id="hwq">Quitter le salon</button>',"hw")}
+  NET.hwd=true;dlg('<h2>En attente de l’hôte…</h2><p class="osub" id="hwt">'+escH(hwTxt())+'</p><button class="btn go" id="hwq">Quitter le salon</button>',"hw")}
 // l'hôte est revenu : la fenêtre d'attente se ferme
 function netHostBack(){if(!NET)return;NET.hwd=false;if(DLGK==="hw")dlgClose()}
+// En partie, une autre application à l'écran, c'est partir : on le dit tout de suite, sans attendre que Firebase s'en aperçoive. Et on se réannonce au retour.
+document.addEventListener("visibilitychange",function(){if(!NET||!NET.on||document.hidden&&!NET.live)return;
+  NET.T.la(!document.hidden);if(!document.hidden&&netHost())NET.T.ev("host",{})});
+function netCo(on){ // notre connexion coupe, ou revient
+  if(!NET)return;var av=NET.co;NET.co=on;if(!on||av)return;
+  NET.heard=performance.now();NET.absT=0;if(netHost())NET.T.ev("host",{})}
+function ailleurs(){netClose();gid++;over=true;winKey=null;home();dlgInfo("La partie continue dans une autre fenêtre.")} // le même joueur a rouvert le jeu à côté (deux fenêtres d'un navigateur) : un seul arbitre à la fois
+function netAck(){if(!NET)return;var now=performance.now();if(now-NET.ackT>AWAY_GAME/3)NET.trou=now;NET.ackT=now} // chez l'hôte : un signe de vie est bien arrivé
+
+// --- L'hôte ne revient pas : un autre téléphone devient l'arbitre ---
+// Tous les téléphones calculent la même partie : n'importe lequel peut donc continuer à l'arbitrer. Après AWAY_GAME sans l'hôte :
+//   1. le premier joueur présent (dans l'ordre des places) écrit un message host à la clé numéro 0 de la relève suivante. Une clé ne s'écrit qu'une fois :
+//      deux joueurs ne peuvent pas prendre la même relève ;
+//   2. quand Firebase le confirme, et si l'hôte n'a toujours rien dit, il devient l'arbitre (devientHote) et le dit : message host numéro 1. C'est ce message
+//      qui compte pour les autres (relaisVu). Il dit après quel message de l'ancien arbitre il continue (p : sa relève, a : le numéro) ;
+//   3. un bot joue à la place de l'ancien hôte. S'il revient, il reprend sa place, mais comme un joueur ordinaire.
+// Et si deux téléphones se croyaient quand même arbitres en même temps, le plus ancien garde la partie (netSt).
+// Le même chemin sert à l'hôte qui revient à temps : il relit la manche (netRejoue), puis il redevient l'arbitre là où elle en est.
+function relaisVeille(now){ // chaque seconde, chez un invité
+  var c=NET.clm,i;
+  if(c){if(now-c.t>10000)NET.clm=null;else if(relaisCroit()){NET.clm=null;netRecale();return}}
+  if(!NET.absT||NET.vite||NET.q.length||NET.pin||document.hidden||now-NET.priseT<6000)return;
+  i=NET.ord.filter(function(k){var s=NET.seats[k];return s&&s.id&&s.id!==NET.hid&&(s.id===NET.id||NET.members[s.id])}).indexOf(NET.me); // combien d'autres joueurs passent avant moi
+  if(i>=0&&now-NET.absT>=AWAY_GAME+i*3000)relaisPrend(now);
+}
+function relaisPrend(now){
+  var me=NET,ep=++NET.epM,h=NET.hid,d={p:NET.ep,a:NET.sq};NET.priseT=now;
+  NET.T.releve(cleH(ep,0),d,function(ok){
+    if(NET!==me||!ok||NET.host||NET.tamp||NET.hid!==h||NET.sq!==d.a||NET.heard>now)return; // un autre a été plus rapide, ou l'hôte vient de reparler : il reste l'arbitre
+    NET.ep=ep;NET.sq=0;devientHote(d)});
+}
+// Croire un joueur qui dit remplacer l'arbitre ? Seulement si l'arbitre est vraiment absent. Chez l'arbitre lui-même : seulement s'il sort d'une longue coupure.
+function relaisCroit(){var now=performance.now();
+  return NET.host?now-NET.ackT>AWAY_GAME/3||now-NET.trou<AWAY_GAME:NET.hid===NET.id||!!NET.absT||!NET.members[NET.hid]||now-NET.heard>4000}
+function relaisVu(from,d,ep){ // le message host numéro 1 d'une relève
+  var k=NET.ord.filter(function(q){var s=NET.seats[q];return s&&s.id===from})[0];if(!k||!NET.live)return;
+  if(!relaisCroit()){if(!NET.host)NET.clm={t:performance.now()};return} // l'hôte est bien là : on n'en tient pas compte (sauf s'il se tait à son tour, voir relaisVeille)
+  if(NET.host||NET.hid===NET.id||NET.vite||d.p!==NET.ep||d.a!==NET.sq){netRecale();return} // nous n'en sommes pas au même point que le nouvel arbitre : on relit
+  NET.hid=from;NET.ep=ep;NET.sq=1;NET.heard=performance.now();NET.absT=0;HOSTK=k;netHostBack();ui();renvoie();
+}
+function devientHote(d){ // ce téléphone devient l'arbitre, là où en est la partie (d : il remplace l'hôte absent ; rien : c'était déjà lui, il revient)
+  var vieux=NET.hid,s,k;netTimers();netHostBack();
+  NET.host=true;NET.hid=NET.id;NET.absT=0;NET.clm=null;NET.ackT=performance.now();NET.trou=-1e9;NET.lastSent=0;NET.lastPh="";NET.aq=null;NET.pend=false;if(NET.me)HOSTK=NET.me;
+  NET.T.ev("host",d||{});NET.T.la(!document.hidden);
+  s=NET.seats[NET.me];if(s&&s.rep)netRend(NET.me);
+  if(d)for(k in NET.seats)if(NET.seats[k]&&NET.seats[k].id===vieux)netDrop(k,true);
+  if(!NET.live&&s)s.r=false;
+  netMem(NET.members);netSeats();
+  if(NET.live)repriseHote();
+}
+function repriseHote(){ // chez le nouvel arbitre : la partie continue exactement où elle en est
+  var M=NET.mine;
+  if(over){if(SCR==="fin"){if(NET.re){NET.retick=setInterval(reView,250);reCheck()}else reInit()}return} // (entre deux manches : roundCard)
+  if(mine(players[turn])&&NET.spun&&NET.spT!==NET.tn)NET.T.ev("spin",{tn:NET.tn,cs:TU.a||"",ci:TU.ci}); // mes coups, si l'ancien arbitre n'a pas eu le temps de les annoncer
+  if(M){NET.mine=null;NET.T.ev(M.a==="pick"?"rm":"bd",{i:M.i,c:M.c,k:wc,s:M.s,n:M.n,h:M.h,st:M.st})}
+  if(phase==="turn")later(function(){if(phase!=="turn")return;phase="spin";ui();if(isBot())botJoue(players[turn])},700);
+  else if(phase==="wheel")later(roueFinie,(NET.sp&&NET.sp.dur||0)+150);
+  else if(phase==="sim"||phase==="settle"){if(LSET){LSET=false;suite()}}
+  else if(isBot())botJoue(players[turn]);
+  ui();
+}
+function renvoie(){ // l'arbitre vient d'arriver : il n'a peut-être pas reçu mon dernier coup, ou mon choix pour la revanche
+  if(!NET.live||!players)return;var M=NET.mine;
+  if(over){if(NET.re&&NET.re[NET.me]==="y")netAct({a:"re",on:true});return}
+  if(!mine(players[turn]))return;
+  if(NET.spun)netAct({a:"spin",tn:NET.tn,cs:TU.a||"",ci:TU.ci});
+  if(M)netAct({a:M.a,i:M.i,c:M.c,s:M.s,n:M.n,tn:NET.tn,h:M.h,cs:TU.a||"",ci:TU.ci});
+}
+
+// --- Revenir dans sa partie ---
+// Ce téléphone retient le salon où il a une place (SES). S'il le quitte sans le vouloir (l'appli s'est fermée…), le jeu propose d'y revenir, à l'ouverture et
+// quand on touche « En ligne » : « Tu es déjà dans une partie ». netRetour rouvre alors le salon et relit les messages de la manche (netRejoue).
+var SES="bizbille-en-cours",SESD={p:72e5,s:9e5,f:18e4}; // {c : le code, t : la dernière fois, k : p en partie, s au salon, f partie finie} ; combien de temps c'est encore bon (ms)
+function sesGarde(){if(!NET)return;try{localStorage.setItem(SES,JSON.stringify({c:NET.code,t:Date.now(),k:!NET.live?"s":winKey?"f":"p"}))}catch(e){}}
+function sesOublie(){try{localStorage.removeItem(SES)}catch(e){}}
+function sesLit(){ // le salon à rejoindre, ou null
+  var s=null;try{s=JSON.parse(localStorage.getItem(SES)||"null")}catch(e){}if(!s)return null;
+  if(/^[A-HJKMNP-Z2-9]{4}$/.test(s.c)&&Math.abs(Date.now()-s.t)<(SESD[s.k]||0))return s;
+  sesOublie();if(netOK()&&typeof s.c==="string"&&s.c.length===4)netTransport().menage(s.c);return null} // trop vieux : s'il n'y a plus personne, on l'efface de la base
+function okEtat(t){var d=lit(t);return d.v===GAME_VERSION&&Array.isArray(d.p)&&d.p.indexOf(netId())>=0&&netRang(d.d)?d.d:null} // l'état d'un salon : la clé d'où relire, si on y a encore une place
+function retourVoir(code,fn){inTime(netTransport().etat(code),8000).then(function(t){var c=okEtat(t);if(!c)sesOublie();fn(c)},function(){fn(false)})} // fn(la clé), fn(null) : plus de place là-bas, fn(false) : pas de connexion
+function retourOuvre(){ // le jeu vient de s'ouvrir
+  var s=netOK()&&ENG==="d"&&sesLit();if(s)retourVoir(s.c,function(c){if(c&&!NET&&!homeEl.hidden&&dlgw.hidden&&!ONW)retourAsk(s.c,false)})}
+function retourBtn(){ // on a touché « En ligne »
+  var s=sesLit();onlineBtnOn();
+  retourVoir(s.c,function(c){if(!ONW)return;onlineBtnOff();if(c)retourAsk(s.c,true);else enLigne(c===false?"Connexion impossible. Vérifie internet et réessaie.":"")})}
+function retourAsk(code,o){dlg('<h2>Tu es déjà dans une partie</h2><p class="osub">Veux-tu la rejoindre ?</p><button class="btn go" id="rjoin" data-c="'+escH(code)+'">Rejoindre</button><button class="btn go" id="rnon" data-o="'+(o?1:"")+'">Non</button>',"rask")}
+function retourDlg(){dlg('<h2>Retour dans la partie…</h2><p class="osub" id="rtp">Un instant…</p>',"retour")}
+function retourFerme(){if(DLGK==="retour"){DLGK="";dlgClose()}}
+function retourRate(){if(NET)netClose();retourFerme();gid++;over=true;winKey=null;home();dlgInfo("Connexion impossible. Vérifie internet, puis touche « En ligne » pour réessayer.")} // (on n'oublie pas la partie)
+function netRetour(code){ // on revient dans un salon où on a encore sa place
+  retourDlg();
+  inTime(netTransport().etat(code),12000).then(function(t){var c=okEtat(t);
+    if(!c){sesOublie();retourFerme();dlgInfo("Cette partie est terminée.");return}
+    return inTime(netOpen(false,code,c),12000).then(function(){return netRejoue(c)});
+  }).catch(retourRate);
+}
+function netRecale(max){ // sans quitter le salon : on rebâtit toute la manche (un autre a pris le relais pendant notre absence… ; max : ne pas suivre les relèves d'après, voir netSt)
+  if(!NET||NET.tamp)return;var me=NET;NET.epX=max==null?1e9:max;NET.fx1=-1e9;
+  netTimers();NET.host=false;NET.live=false;NET.q=[];NET.pin=null;NET.clm=null;NET.tamp=[];gid++;over=true;winKey=null;cardReset();retourDlg();
+  inTime(NET.T.etat(NET.code),12000).then(function(t){if(NET!==me)return;var c=okEtat(t);
+    if(!c){netGone(t?"La partie a recommencé sans toi.":"L’hôte a fermé le salon.");return}
+    return netRejoue(c)}).catch(function(){if(NET===me)retourRate()});
+}
+function netRejoue(cle){ // relit les messages gardés dans le salon à partir de cle (le début de la manche, ou le dernier état du salon), puis reprend la partie
+  var me=NET;
+  return Promise.all([inTime(NET.T.passe(cle),12000),phLit()]).then(function(v){
+    if(NET!==me)return;
+    var L=v[0],c0=netRang(cle),vu={},E={},A={},M,st=-1,fin=-1,i,ph=0;
+    L.forEach(function(m){vu[m[0]]=1});NET.tamp.forEach(function(m){if(!vu[m[0]])L.push(m)});L.sort(function(a,b){return a[0]<b[0]?-1:1});NET.tamp=null;
+    L.forEach(function(m){var r=netRang(m[0]);if(r&&r[0]>=c0[0])(E[r[0]]=E[r[0]]||[]).push({c:m[0],n:r[1],f:m[1],k:m[2],t:m[3]})}); // E : les messages de chaque relève
+    if(!E[c0[0]]||E[c0[0]][0].c!==cle)throw new Error("manche introuvable");
+    A[c0[0]]={f:E[c0[0]][0].f,p:-1}; // A : l'arbitre de chaque relève, et après quel message de quelle relève il a continué (p, a)
+    Object.keys(E).forEach(function(e){NET.epM=Math.max(NET.epM,+e);var h=+e>c0[0]&&+e<=NET.epX&&E[e].filter(function(m){return m.n===1&&m.k==="host"})[0],d=h&&lit(h.t);if(h&&A[d.p]&&d.p<+e)A[e]={f:h.f,p:d.p,a:d.a}});
+    function suivi(e,max){var a=A[e],l=E[e].filter(function(m){return m.f===a.f&&m.n<=max});return a.p<0?l:suivi(a.p,a.a).concat(l)} // tout ce qu'ont dit les arbitres, dans l'ordre
+    NET.ep=Math.max.apply(null,Object.keys(A));NET.hid=A[NET.ep].f;M=suivi(NET.ep,1e9);NET.sq=M[M.length-1].n;
+    M.forEach(function(m,j){if(m.k==="start")st=j;if(m.k==="stop"||m.k==="close")fin=j});
+    if(NET.hid===NET.id)NET.T.releve(cleH(NET.ep,++NET.sq),{},function(){}); // je suis l'hôte : les autres savent tout de suite que je reviens
+    NET.live=false;NET.ok=NET.sawHost=true;NET.heard=performance.now();NET.absT=0;NET.mine=null;NET.re=null;NET.spun=false;NET.vite=st>fin;NET.pumping=true;
+    if(st>fin)ph=phPose(v[1],M,st); // le numéro du message d'où repart ma photo, ou 0
+    for(i=ph?st+1:st>fin?st:fin+1;i<M.length&&NET===me;i++){if(M[i].k==="start"||M[i].k==="seat"&&!NET.live)NET.rd=M[i].c;
+      if(!/^(em|host)$/.test(M[i].k)&&(i>=ph||/^(seat|left|back|away)$/.test(M[i].k)))netHote(M[i].k,lit(M[i].t))}
+    if(NET!==me)return;NET.pumping=false;NET.rtq=NET.q.length;
+    if(NET.vite){if(!NET.live)throw new Error("manche illisible");if(dlgw.hidden)retourDlg()}else retourFini();
+  });
+}
+// La photo : refaire toute une manche prend plusieurs secondes sur un téléphone lent. À chaque tour, le plateau est donc gardé sur l'appareil (IndexedDB : il
+// pèse 160 Ko), et celui qui revient repart de là. Elle ne sert que si elle est vraiment de cette partie : même version, même salon, même manche, le même
+// message turn (idTour : le tirage de la roue y est, jamais deux pareils), et la même empreinte une fois le plateau remis. Sinon, on refait toute la manche.
+var PHB=null;
+function phBase(){return PHB||(PHB=new Promise(function(ok,ko){var q=window.indexedDB.open("bizbille",1);q.onupgradeneeded=function(){q.result.createObjectStore("photo")};q.onsuccess=function(){ok(q.result)};q.onerror=q.onblocked=ko}))}
+function phLit(){return inTime(phBase().then(function(b){return new Promise(function(ok,ko){var q=b.transaction("photo").objectStore("photo").get("p");q.onsuccess=function(){ok(q.result||null)};q.onerror=ko})}),1500).catch(function(){return null})}
+function phPrend(){var o=SNAP[0];return o&&o.h?{v:GAME_VERSION,c:NET.code,r:NET.rd,n:NET.n,o:o,tu:JSON.stringify(TU),cr:JSON.stringify(MT.cr)}:null} // le plateau à la fin de la dernière chute, avant que le tour commence
+function phGarde(p,d){if(!p)return;p.t=idTour(d);phBase().then(function(b){b.transaction("photo","readwrite").objectStore("photo").put(p,"p")}).catch(function(){})}
+function idTour(d){return JSON.stringify([d.turn,d.tn,d.ag,d.sp])}
+function phEmp(){var q=lsState();return lsHash([q.m,q.f,q.t,q.sc])} // l'empreinte des billes, des trappes, des cases et des scores
+function phPose(p,M,st){ // commence la manche M[st], puis remet le plateau de la photo p
+  var i,bon=false;if(!p||p.v!==GAME_VERSION||p.c!==NET.code||p.r!==M[st].c)return 0;
+  for(i=M.length-1;i>st;i--)if(M[i].k==="turn"&&idTour(lit(M[i].t))===p.t)break;
+  if(i<=st)return 0;
+  NET.rd=M[st].c;netHote("start",lit(M[st].t));if(!NET||!NET.live)return 0;
+  try{bon=lsRestore(p.o)&&phEmp()===p.o.h}catch(e){}
+  if(!bon)return 0;
+  TU=JSON.parse(p.tu);MT.cr=JSON.parse(p.cr);NET.n=p.n;SNAP=[p.o];SCOREON=true;LSET=true;PTW=1;return i;
+}
+function retourSuit(){ // un long rattrapage avance (à chaque image : lsPump)
+  var e=$("#rtp");if(NET.q.length||NET.pin){if(e&&NET.rtq>9)e.textContent="On rattrape la partie : "+Math.round(100*(1-NET.q.length/NET.rtq))+" %";return}
+  NET.vite=false;retourFini();
+}
+function retourFini(){ // on est à jour
+  retourFerme();sesGarde();if(NET.live){IMOK=false;syncScores();ui()}
+  if(NET.hid===NET.id)devientHote();else if(!NET.live)netMem(NET.members);
+}
+
 // --- Chaque téléphone calcule les billes (« lockstep ») ---
 // Tous les téléphones ont le même moteur physique, déterministe (le même calcul au bit près, sur Android comme sur iPhone),
 // partent du même plateau (message start : tuiles, billes, graine GS des petites poussées) et font les mêmes coups au même
@@ -2763,7 +2985,7 @@ function lsTick(){ // après chaque pas : une photo si c'est le moment ; le coup
   if(!over&&(SNAPQ||!FZ&&SNAP.length&&FST-SNAP[SNAP.length-1].s>=30)){SNAPQ=false;lsSnap()} // (figé : la dernière photo suffit)
   if(NET&&NET.pin&&FST===NET.pin.s){var f=NET.pin.f;NET.pin=null;f();NET.pumpReq=true}
 }
-function lsSnap(){try{SNAP.push({s:FST,w:world.takeSnapshot(),j:lsJS()});if(SNAP.length>16)SNAP.splice(1,1)}catch(e){}} // la première (fin de la chute) reste
+function lsSnap(){try{SNAP.push({s:FST,w:world.takeSnapshot(),j:lsJS(),h:SNAP.length?"":phEmp()});if(SNAP.length>16)SNAP.splice(1,1)}catch(e){}} // la première (fin de la chute) reste
 function lsJS(){ // ce qui compte pour la suite, côté jeu (le reste est dans la photo du monde)
   return {P:PSTEP,a:arrSeq,g:GS,sT:simT,ca:calm,z:[FZ,FZN,POSE],sc:JSON.stringify([MT.sc,MT.rp,MT.ls,MT.seq]),
     m:marbles.map(function(m){return [m.arr,m.at,m.dp,m.wo,m.wp,m.wf,m.st,m.touch,JSON.stringify(m.bh),m.pb,m.x0,m.y0,m.cv,m.lb,m.re]}),
@@ -2777,7 +2999,7 @@ function lsRestore(sn){ // le monde et le jeu reviennent à la photo sn
   flaps.forEach(function(f){f.b=world.getRigidBody(f.b.handle);f.c=world.getCollider(f.c.handle);f.j=world.getImpulseJoint(f.j.handle)});
   var j=sn.j,s=JSON.parse(j.sc);PSTEP=j.P;arrSeq=j.a;GS=j.g;simT=j.sT;calm=j.ca;FZ=j.z[0];FZN=j.z[1];POSE=j.z[2];IMOK=false;MT.sc=s[0];MT.rp=s[1];MT.ls=s[2];MT.seq=s[3];
   marbles.forEach(function(m,i){var a=j.m[i];m.arr=a[0];m.at=a[1];m.dp=a[2];m.wo=a[3];m.wp=a[4];m.wf=a[5];m.st=a[6];m.touch=a[7];m.bh=JSON.parse(a[8]);m.pb=a[9];m.x0=a[10];m.y0=a[11];m.cv=a[12];m.lb=a[13];m.re=a[14]});
-  tiles.forEach(function(r,i){r.forEach(function(t,c){var a=j.t[i][c];t.gone=a[0];t.col=a[1];t.k=a[3];t.u=a[4];t.p=a[5];if(a[2]>=0)t.c=world.getCollider(a[2])})});
+  tiles.forEach(function(r,i){r.forEach(function(t,c){var a=j.t[i][c];t.gone=a[0];t.col=a[1];t.k=a[3];t.u=a[4];t.p=a[5];if(a[2]>=0){t.c=world.getCollider(a[2]);kinds[a[2]]="tile"}})});
   FST=sn.s;try{eq.drainCollisionEvents(function(){})}catch(e){}
   return true;
 }
@@ -2849,7 +3071,7 @@ function lsTu(a){ // le tour en cours, reçu de l'hôte (rien n'est gardé sans 
 function lsInput(){NET.n=(NET.n||0)+1;FST=0;SNAP=[];SNAPQ=false;NET.pin=null;LSET=false;PTW=0} // un coup : on recompte les pas depuis 0
 function lsMine(a,i,c){ // ce téléphone joue : le coup part tout de suite chez lui ; l'hôte le refera au même pas
   var st=lsState(),h=lsHash(st);
-  NET.mine={a:a,i:i,c:c,s:FST,n:(NET.n||0)+1,h:h,snap:SNAP.slice(),tu:JSON.stringify([TU,MT.cr])}; // (les photos et le tour d'avant le coup : si l'hôte le refuse, on y revient)
+  NET.mine={a:a,i:i,c:c,s:FST,n:(NET.n||0)+1,h:h,st:st,snap:SNAP.slice(),tu:JSON.stringify([TU,MT.cr])}; // (les photos et le tour d'avant le coup : si l'hôte le refuse, on y revient)
   netAct({a:a,i:i,c:c,s:FST,n:NET.mine.n,tn:NET.tn,h:h,cs:TU.a||"",ci:TU.ci});
   if(a==="pick")removeTile(i,c);else buildTile(i,c);
 }
@@ -2903,43 +3125,47 @@ function lsWheel(R0,quick){roueFx(quick); // la roue tourne jusqu'au tirage R0 (
 function lsSpinMine(cs,ci){ // la roue de ce téléphone part tout de suite vers le tirage déjà décidé ; ensuite on choisit sa case (cs : le consommable choisi ; ci : la case qu'il vise)
   var R0=NET.sp,tn=NET.tn;NET.spun=true;clearTimeout(NET.turnT);phase="wheel";wc=R0.k;cs=prendre(NET.me,cs,ci);netAct({a:"spin",tn:tn,cs:cs,ci:TU.ci});
   lsWheel(R0,false);ui();
-  later(function(){if(!NET||NET.tn!==tn||phase!=="wheel")return;roueStop();
+  later(function(){if(!NET||NET.host||NET.tn!==tn||phase!=="wheel")return;roueStop(); // (host : on vient de prendre le relais ; voir repriseHote)
     if(!opts().length){if(wc!=="arc"&&bopts().length){phase="build";ui();return}passTxt();return}
     phase="pick";ui()},R0.dur+150);
 }
 // Chez un invité, les messages de la partie passent dans l'ordre (NET.q) : chacun attend que notre physique en soit au même
-// point (notre chute finie pour un nouveau tour, le bon pas pour un coup). Après une absence (appli en arrière-plan),
-// on rattrape d'un coup (lsRun), sans les animations.
+// point (notre chute finie pour un nouveau tour, le bon pas pour un coup). Après une absence, on rattrape d'un coup (lsRun), sans les animations :
+// NET.vite, si on a au moins deux tours de retard, ou si on revient dans la partie (netRejoue).
 function lsPump(){
-  if(!NET||NET.host||NET.pumping||!NET.live)return;NET.pumping=true;
+  if(!NET||NET.host||NET.pumping||!NET.live)return;NET.pumping=true;var f0=FFW,t0=performance.now();
+  if(!NET.vite&&NET.q.length>8&&NET.q.filter(function(e){return e.k==="turn"}).length>1)NET.vite=true;
+  if(NET.vite)FFW=true;
   try{
     for(var g=0;g<400;g++){
+      if(NET.vite&&performance.now()-t0>120)break; // un morceau à chaque image : la page reste vivante
       NET.pumpReq=false;
       if(!tiles||!marbles)break;
       if(NET.pin){ // un coup attend son pas : on rattrape s'il est loin, ou s'il attend depuis un moment
-        if(NET.pin.s-FST>600||performance.now()-NET.pin.t>2500)lsRun(NET.pin.s-FST); // (loin derrière : après une absence)
+        if(NET.vite||NET.pin.s-FST>600||performance.now()-NET.pin.t>2500)lsRun(NET.pin.s-FST); // (loin derrière : après une absence)
         if(NET.pin)break;continue}
       if(!NET.q.length)break;
       var e=NET.q[0];
       if((e.k==="turn"||e.k==="rend"||e.k==="end")&&!LSET&&!over){ // notre chute n'est pas encore finie
         if(phase!=="sim"&&phase!=="settle"){NET.stuck=(NET.stuck||0)+1;phase="sim";simT=0;calm=0;PTW=0} // (secours, ne devrait pas arriver : une chute doit pouvoir finir)
         if(!NET.qt)NET.qt=performance.now();
-        if(performance.now()-NET.qt<2500)break;
+        if(!NET.vite&&performance.now()-NET.qt<2500)break;
         lsRun(0,true);if(!LSET&&!over){NET.qt=performance.now();break}}
       NET.qt=0;NET.q.shift();lsDo(e.k,e.d);
     }
-  }finally{NET.pumping=false}
+  }finally{FFW=f0;if(NET)NET.pumping=false}
+  if(NET&&NET.vite)retourSuit();
 }
 // un message de la partie, à son tour
 function lsDo(k,d){
   var many=NET.q.length>0; // d'autres messages attendent derrière : on rattrape, sans les animations
   if((k==="turn"||k==="ph")&&!okTurn(d.turn))return;
   if((k==="ph"||k==="spin")&&!LSET&&!over)return; // nos billes tombent déjà : ce message parle du coup d'avant
-  if(k==="turn"){PTW=0;turn=d.turn;NET.tn=d.tn|0;NET.sp=lsSp(d.sp,NET.tn);NET.spun=false;var ag=d.ag===1||d.ag===2?d.ag:0;tourVar(ag);phase="turn";ui();if(!many)afterPts(function(){annonce(ag)},1200); // l'annonce attend nos points
+  if(k==="turn"){if(!many){sesGarde();phGarde(phPrend(),d)}PTW=0;turn=d.turn;NET.tn=d.tn|0;NET.sp=lsSp(d.sp,NET.tn);NET.spun=false;var ag=d.ag===1||d.ag===2?d.ag:0;tourVar(ag);phase="turn";ui();if(!many)afterPts(function(){annonce(ag)},1200); // l'annonce attend nos points
     var tt=NET.tn,me1=NET;clearTimeout(NET.turnT);NET.turnT=setTimeout(function(){if(NET===me1&&NET.live&&phase==="turn"&&NET.tn===tt){phase="spin";ui()}},many?0:ag?1300:2100)} // comme chez l'hôte
   else if(k==="ph"){if(mine(players[turn])&&NET.spun||!/^(spin|wheel|pick|build)$/.test(d.phase)||d.wc!=null&&!okW(d.wc)||d.phase==="build"&&!okK(d.wc))return; // notre tour se joue chez nous ; les chutes aussi
     turn=d.turn;wc=d.wc;if((phase=d.phase)==="pick"||phase==="build")roueStop();ui()}
-  else if(k==="spin"){if(mine(players[turn])&&NET.spun)return;prendre(players[turn],d.cs,d.ci);phase="wheel";if(NET.sp){wc=NET.sp.k;lsWheel(NET.sp,many)}ui()}
+  else if(k==="spin"){NET.spT=NET.tn;if(mine(players[turn])&&NET.spun)return;prendre(players[turn],d.cs,d.ci);phase="wheel";if(NET.sp){wc=NET.sp.k;lsWheel(NET.sp,many)}ui()}
   else if(k==="pass")passTxt();
   else if(k==="rm"||k==="bd"){if(okIC(d)&&okS(d.s)&&typeof d.n==="number")lsRemote(k,d)}
   else if(k==="fix"){if(d.to===NET.id&&okS(d.s))lsFixIn(d)}
@@ -2959,10 +3185,16 @@ function lsEase(dt){if(!marbles)return;var k=Math.exp(-dt/90);marbles.forEach(fu
 function netFrame(t,dt){ // à chaque image : le glissement après un rattrapage ; chez l'hôte, le signe de vie ; chez un invité, les messages
   if(!NET||!NET.on||!NET.live)return;
   lsEase(dt||16);
-  if(NET.host){if(t-NET.lastSent>=NET_BEAT){NET.lastSent=t;NET.T.st({t:Math.round(t),n:NET.n||0,f:FST})}} // n, f : où en est sa physique
+  if(NET.host){if(t-NET.lastSent>=NET_BEAT){NET.lastSent=t;NET.T.st(netEtat(t))}} // (avec n et f : où en est sa physique)
   else lsPump();
 }
-function netSt(d){if(!NET||NET.host||!NET.live||!d)return;NET.heard=performance.now();if(NET.hwd&&!NET.hwT)netHostBack(); // le signe de vie de l'hôte
+function netSt(d){if(!NET)return;var now=performance.now(),me=NET; // le signe de vie de l'hôte (null : le salon a été effacé)
+  if(!d){if(!NET.host&&NET.stV&&!NET.stT)NET.stT=setTimeout(function(){if(NET===me&&!NET.host)netGone("L’hôte a fermé le salon.")},4000);return}
+  NET.stV=true;clearTimeout(NET.stT);NET.stT=0;if(NET.tamp||!NET.live)return;
+  if(d.e!==NET.ep){ // Un autre arbitre. L'ancien, qui ne sait pas encore qu'il est remplacé, s'arrête vite. S'il parle encore après 6 secondes, c'est la relève qui était de trop : tout le monde revient à lui
+    if(!okS(d.e)||d.e>NET.ep)return;if(now-NET.fx1>1500)NET.fx0=now;NET.fx1=now;if(now-NET.fx0>6000)netRecale(d.e);return}
+  if(NET.host)return;
+  NET.heard=now;if(NET.hwd&&!NET.hwT)netHostBack();
   if(typeof d.n==="number"&&typeof d.f==="number"&&isFinite(d.f)){NET.lagN=d.n;NET.lagH=d.f;NET.lagT=performance.now()}} // et où en est sa physique (pour rattraper un retard)
 // --- les fenêtres du mode en ligne ---
 function onlineCard(msg){
@@ -2975,7 +3207,7 @@ function onlineCard(msg){
   modal.hidden=false;
 }
 function lobbyCard(){ // le salon d'attente en ligne : 4 places (couleur entre deux flèches, nom, état), le nombre de manches, « Prêt »
-  if(!NET)return;var me=NET.me||"",mi=String(NET.ord.indexOf(me));homeOff();SCR="lobby";pgOn();modal.hidden=false;if(DLGK==="join")dlgClose();
+  if(!NET)return;var me=NET.me||"",mi=NET.ord.indexOf(me)+(NET.host?"h":"");homeOff();SCR="lobby";pgOn();modal.hidden=false;if(DLGK==="join")dlgClose();
   if(!card.querySelector("#olobby")||card.dataset.lme!==mi){ // (re)construit seulement quand ma place change : le nom qu'on tape garde le curseur
     card.classList.remove("wincard","cin","cin2");card.style.opacity="";card.dataset.lme=mi;
     card.innerHTML='<div id="olobby"><h2>Partie en ligne</h2><p class="ocodebig">'+escH(NET.code)+'</p><p class="osub">'+(NET.host?"Donne ce code aux autres joueurs.":"Tu es dans la partie.")+'</p>'+
@@ -3023,7 +3255,7 @@ function onlineCreate(){
     inTime(window.BZ_NET==="local"?Promise.resolve(false):T.exists(code),12000).then(function(taken){
       if(taken&&tries<6){attempt();return}
       if(SCR!=="online"){obusy(false);return}return inTime(netOpen(true,code),12000);
-    }).catch(function(){var e2=$("#oerr");if(e2)e2.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)})})();
+    }).catch(function(){var e2=$("#oerr");if(e2)e2.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose(true);obusy(false)})})();
 }
 // « Rejoindre » avec le code écrit
 function onlineJoin(){
@@ -3033,12 +3265,13 @@ function onlineJoin(){
   if($("#ojoin")&&$("#ojoin").disabled)return;obusy(true);
   if(e)e.textContent="Connexion…";
   var T=netTransport();
-  inTime(T.exists(code),12000).then(function(ok){
-    if(!ok){if(e)e.textContent="Aucune partie avec ce code.";obusy(false);return}
+  inTime(Promise.all([T.exists(code),T.etat(code)]),12000).then(function(v){
+    if(okEtat(v[1])){obusy(false);dlgClose();netRetour(code);return} // on y a déjà sa place : on y revient
+    if(!v[0]){if(e)e.textContent="Aucune partie avec ce code.";obusy(false);return}
     if(SCR!=="online"){obusy(false);return}return inTime(netOpen(false,code),12000).then(function(){var n=NET;setTimeout(function(){if(NET===n&&NET&&!NET.ok)netBack("La partie ne répond pas. Vérifie le code.")},9000)});
   }).catch(function(){if(e)e.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)});
 }
-var GAME_VERSION="2.4.0",CHANGELOG=[{"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Slingshot et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}]; // la version du jeu et ses notes (la plus récente en premier)
+var GAME_VERSION="2.4.1",CHANGELOG=[{"v": "2.4.1", "notes": {"Mode multijoueur": ["Retour possible dans ta partie, même si l’appli s’est fermée", "60 secondes pour revenir avant qu’un bot joue à ta place", "La partie continue même si l’hôte ne revient pas"]}}, {"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Slingshot et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}]; // la version du jeu et ses notes (la plus récente en premier)
 // ==================== 8. LES MISES À JOUR ====================
 // (Pour publier : GAME_VERSION et CHANGELOG ci-dessus, puis un fichier version.json à côté de game.html : {version, notes, cats, hash :
 // l'empreinte SHA-256 de game.html, chars : sa longueur, sig : la signature de « bizbille », version et hash avec la clé privée}.)
@@ -3079,7 +3312,7 @@ function updHash(t){
 }
 // cherche une nouvelle version (au plus toutes les 30 s), la télécharge et la vérifie
 function updCheck(force){
-  var base=updBase();if(base==null||UPDBUSY)return;
+  var base=updBase();if(base==null||UPDBUSY||lsOn())return; // (pas pendant une partie en ligne : si l'appli se ferme, il faut la même version pour y revenir)
   var now=Date.now();if(!force&&now-UPDLAST<30000)return;UPDLAST=now;
   var st=updStored();if(st&&vcmp(st.version,GAME_VERSION)>0){UPD=st;return} // déjà téléchargée, prête
   UPDBUSY=true;
@@ -3112,7 +3345,7 @@ function majCard(a){ // la nouvelle version est prête : il faut l'installer ava
 }
 // « Mettre à jour » : retient ce qu'on voulait faire, puis redémarre par le lanceur
 function majGo(a){
-  if(NET&&NET.on){netClose();a="menu"} // en ligne, on revient simplement au menu après la mise à jour
+  if(NET&&NET.on){if(NET.host)try{NET.T.ev("close",{})}catch(e){}sesOublie();netClose(NET.host);a="menu"} // en ligne, on revient simplement au menu après la mise à jour
   try{localStorage.setItem("bizbille-apres-maj",JSON.stringify({a:a,roles:roles,t:Date.now()}));localStorage.setItem("bizbille-notes-vues",UPD.version)}catch(e){}
   dlg('<h2>Mise à jour…</h2><p class="osub">Le jeu redémarre.</p>',"maj2");
   setTimeout(function(){location.replace("./")},250); // le lanceur démarre la nouvelle version
@@ -3164,14 +3397,14 @@ function quiet(){if(HCUR)HCUR.classList.remove("lit","glo");dock.classList.remov
 // la carte retrouve son état normal
 function cardReset(){clearTimeout(WINT);stopFireworks();card.classList.remove("wincard","cin","cin2");card.style.opacity=""}
 function home(){ // l'accueil : l'image et deux boutons
-  if(NET)netClose(); // une connexion en cours s'arrête
+  if(NET)netClose(NET.host); // une connexion en cours s'arrête
   SCR="acc";mnOuvre(false);dlgClose();cardReset();pgOff();quiet();modal.hidden=true;homeEl.hidden=false;homeDraw();homeFont();
 }
 function homeOff(){homeEl.hidden=true;if(ONW)onlineBtnOff()} // parti ailleurs : on oublie le toucher retenu
 // la petite fenêtre par-dessus tout : apparence, questions, messages, mises à jour
 function dlg(html,kind){woodTex();DLGK=kind||"";DLGYES=null;dlgc.innerHTML=html;dlgw.hidden=false}
-function dlgClose(){if(DLGK==="maj2")return;if(DLGK==="join"&&NET&&!NET.host&&!NET.ok){netClose();obusy(false)} // fermer la fenêtre du code arrête la connexion en cours
-dlgw.hidden=true;dlgc.innerHTML="";DLGK="";DLGYES=null} // pendant le redémarrage de la mise à jour, elle reste
+function dlgClose(){if(DLGK==="maj2"||DLGK==="retour")return;if(DLGK==="join"&&NET&&!NET.host&&!NET.ok){netClose();obusy(false)} // fermer la fenêtre du code arrête la connexion en cours
+dlgw.hidden=true;dlgc.innerHTML="";DLGK="";DLGYES=null} // pendant le redémarrage de la mise à jour, ou le retour dans une partie, elle reste
 // un message avec un bouton OK
 function dlgInfo(msg){dlg('<p class="dmsg">'+escH(msg)+'</p><button class="btn go" id="dlgok">OK</button>',"info")}
 // une question Oui / Non ; fn si c'est oui
@@ -3186,6 +3419,8 @@ dlgw.addEventListener("click",function(e){
   if(t.id==="dlgyes"){var f=DLGYES;dlgClose();if(f)f();return}
   if(t.id==="majgo"){majGo(t.dataset.a);return}
   if(t.id==="hwq"){leaveAsk();return} // « Quitter le salon » pendant qu'on attend l'hôte
+  if(t.id==="rjoin"){netRetour(t.dataset.c);return} // « Tu es déjà dans une partie » : on la rejoint, ou on l'oublie
+  if(t.id==="rnon"){sesOublie();dlgClose();if(t.dataset.o)enLigne();return}
   if(t.id==="ojoin"){if(UPD){majCard("online");return}onlineJoin();return}
   if(t===dlgw)dlgClose(); // toucher à côté ferme la fenêtre
 });
@@ -3203,13 +3438,15 @@ var ONW=false;
 // « En ligne » est touché
 function onlineBtn(){
   if(!netOK()){dlgInfo("Le mode en ligne fonctionne dans l’application installée sur le téléphone.");return}
-  if(!RAPIER&&!engErr){if(!ONW){ONW=true;var b=$("#honline");b.classList.add("wt");setTimeout(function(){if(ONW)b.textContent="Un instant…"},250)}return}
+  if(!RAPIER&&!engErr){onlineBtnOn();return}
   onlineBtnOff();
   if(engErr){dlgInfo(ERRTXT);return}
   if(ENG!=="d"){dlgInfo("Pour jouer en ligne, installe la nouvelle appli Android : bizbille.apk, sur la page GitHub du jeu.");return}
-  if(UPD){majCard("online");return}
-  onlineCard();
+  if(sesLit()){retourBtn();return} // on a encore sa place dans une partie ?
+  enLigne();
 }
+function enLigne(msg){if(UPD)majCard("online");else onlineCard(msg)} // la page « Jouer en ligne »
+function onlineBtnOn(){if(ONW)return;ONW=true;var b=$("#honline");b.classList.add("wt");setTimeout(function(){if(ONW)b.textContent="Un instant…"},250)} // il attend quelque chose
 // le bouton « En ligne » redevient normal
 function onlineBtnOff(){ONW=false;var b=$("#honline");b.classList.remove("wt");if(b.textContent!=="En ligne")b.textContent="En ligne"}
 // « Quitter la partie » du menu ☰, ou le bouton retour d'Android, pendant une partie : on demande si on veut vraiment quitter
@@ -3229,7 +3466,7 @@ function leaveAsk(){ // quitter le salon en ligne : on demande toujours avant ; 
   if(!NET||!NET.on){home();return}
   if(NET.host&&!NET.ord.some(function(k){var q=NET.seats[k];return k!==NET.me&&q&&q.t==="h"})){hostClose();return} // l'hôte est seul (les bots ne comptent pas) : rien à dissoudre
   if(NET.host)dlgAsk("Veux-tu vraiment quitter le salon ?","Tu es l’hôte : le groupe sera dissous et tout le monde retournera à l’accueil.",hostClose);
-  else dlgAsk("Veux-tu vraiment quitter le salon ?",NET.live&&!over?"Un bot prendra ta place dans la partie.":"Tu retourneras à l’accueil.",netLeave);
+  else dlgAsk("Veux-tu vraiment quitter le salon ?",enPartie()?"Un bot jouera à ta place après "+Math.round(AWAY_GAME/1000)+" secondes. Tu pourras revenir avec le bouton « En ligne ».":"Tu retourneras à l’accueil.",netLeave);
 }
 function hostClose(){if(!NET)return;try{NET.T.ev("close",{})}catch(e){}netLeave()} // le créateur ferme le salon : les autres retournent à l'accueil
 // l'hôte veut arrêter la partie : on demande avant
@@ -3241,7 +3478,7 @@ function hostStop(){ // le créateur arrête la partie : tout le monde revient d
 }
 function netToLobby(){ // retour dans le salon d'attente, sans quitter le salon
   if(!NET)return;clearTimeout(NET.reTimer);NET.reTimer=null;clearInterval(NET.retick);NET.retick=null;NET.re=null;NET.reEnd=0;
-  NET.live=false;NET.q=[];NET.pin=null;NET.pending=null;NET.pend=false;
+  NET.live=false;NET.q=[];NET.pin=null;NET.pending=null;NET.pend=false;NET.vite=false;retourFerme();
   clearTimeout(NET.cd);NET.cd=null;NET.cdOn=false;NET.cdSig="";
   gid++;over=true;winKey=null;cardReset();lobbyCard();
 }
@@ -3287,13 +3524,14 @@ function reGo(){ // le compte à rebours est fini : la partie recommence avec ce
   NET.ord.forEach(function(k){var s=NET.seats[k];if(!s)return;
     if(s.t==="b"){if(s.rep)NET.seats[k]=null}
     else if(NET.re[k]==="y")keep.push(s.id);else NET.seats[k]=null});
-  NET.T.ev("rs",{keep:keep});NET.re=null;clearInterval(NET.retick);NET.retick=null;
+  NET.T.ev("rs",{keep:keep});netSeats();NET.re=null;clearInterval(NET.retick);NET.retick=null;
   hostStart();
 }
 function reView(){ // les joueurs, ce qu'ils ont choisi, et le bouton « Rejouer »
   if(!NET||!NET.on)return;
   if(SCR!=="fin"){clearInterval(NET.retick);NET.retick=null;return}
   var el=$("#rel"),st=$("#rest"),bt=$("#ore");if(!el||!st||!bt)return;
+  if(NET.host&&!$("#osalon"))$("#oquit").insertAdjacentHTML("beforebegin",'<button class="btn go" id="osalon">Retour au salon</button>'); // pour l'hôte (il peut changer)
   var R=NET.re,me=NET.me,h="";
   (players?standings():NET.ord).forEach(function(k,i){if(!roles[k]||roles[k]==="off")return;
     var v=R?R[k]:undefined,lab=v==="y"?"Rejouer ✓":v==="q"?"Parti":v===""||!R?"…":"Bot";
@@ -3461,7 +3699,7 @@ function frame(t){
 function wake(){if(SLP){clearTimeout(SLP);SLP=0;requestAnimationFrame(frame)}}
 // le travail d'une image : physique, réseau, dessin
 function oneFrame(t){
-  var dt=Math.min(50,t-last||16),seen=boardSeen();last=t;
+  var dt=Math.min(50,t-last||16),seen=boardSeen()&&!(NET&&NET.vite);last=t; // (pendant un long rattrapage, pas de dessin)
   if(marbles&&world&&(seen||!over)){var on=lsOn();acc+=on?dt*lsSpeed():dt;while(acc>=8.333){physStep();acc-=8.333;step(8.333);FST++;if(on)lsTick()}} // FST : pas depuis le dernier coup
   try{netFrame(t,dt)}catch(e){}
   if(seen){
@@ -3542,7 +3780,7 @@ function ouverte(k){return !CADEN||VICT>=DEBL[k]} // cette apparence est-elle d�
 function victGarde(){try{localStorage.setItem(VKEY,String(VICT))}catch(e){}}
 function victoire(w){ // la partie est finie, w l'a gagnée : si c'est ce téléphone, une victoire de plus ; rend l'apparence qui vient de se débloquer, ou ""
   if(phoneLoses(w)||VGID===gid)return null;VGID=gid;
-  if(NET&&NET.on){var s=[NET.code||"",w,JSON.stringify(MT.sc),JSON.stringify(MT.ar)].join("|");try{if(localStorage.getItem("bizbille-gagnee")===s)return null;localStorage.setItem("bizbille-gagnee",s)}catch(e){}} // (en ligne, on peut revenir dans une partie déjà comptée)
+  if(NET&&NET.on){var s=[NET.code||"",w].concat(players.map(function(k){return (MT.sc[k]||0)+":"+(MT.ar[k]||0)})).join("|");try{if(localStorage.getItem("bizbille-gagnee")===s)return null;localStorage.setItem("bizbille-gagnee",s)}catch(e){}} // (en ligne, on peut revenir dans une partie déjà comptée)
   VICT++;victGarde();return SKIN_ORDER.filter(function(k){return DEBL[k]===VICT})[0]||"";
 }
 var TROPH='<svg class="tro" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0z" fill="#FFC93F"/><path d="M7 3.5h10v5.2a5 5 0 0 1-10 0zM7 5H3.8c0 3.3 1.3 5 3.6 5.2M17 5h3.2c0 3.3-1.3 5-3.6 5.2M12 13.7v3.6M8.2 20.5h7.6M9.6 17.3h4.8v3.2H9.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>',
@@ -5564,7 +5802,7 @@ function roueFx(quick){
 }
 function roueStop(){ // la roue s'arrête : le deck se range ; si c'est sur un arc-en-ciel, tout s'illumine
   deckStop();
-  if(wc!=="arc"||RM)return;sfxArc();WWZ.classList.remove("arc");void WWZ.offsetWidth;WWZ.classList.add("arc");setTimeout(function(){WWZ.classList.remove("arc")},1300);
+  if(wc!=="arc"||RM||FFW)return;sfxArc();WWZ.classList.remove("arc");void WWZ.offsetWidth;WWZ.classList.add("arc");setTimeout(function(){WWZ.classList.remove("arc")},1300);
   var o=platPt(wheel);ARCC.forEach(function(k,j){var X=o.x,Y=o.y;effet(900,function(x,u){var q=doux(u);x.globalAlpha=.55*(1-u);x.lineWidth=26;x.strokeStyle=col(k);x.beginPath();x.arc(X,Y,60+q*900+j*26,0,6.2832);x.stroke()},j*22)});
 }
 function primeFx(i,c,p,n,f){ // une case en argent ou en or est choisie : une pluie d'éclats, et ses points montent au score (n pour chacune des f billes posées dessus)
@@ -6111,7 +6349,7 @@ loadFont();tirBati();
 window.addEventListener("resize",resize);window.addEventListener("resize",drawLogo);
 if(window.ResizeObserver)new ResizeObserver(resize).observe(mn);
 // le moteur physique est chargé : on peut jouer
-function engineReady(){var g=$("#go");if(g){g.disabled=false;g.textContent="Lancer la partie"}if(NET&&NET.pending)netClientStart(NET.pending);if(AFTER)majAfter();else if(ONW)onlineBtn()}
+function engineReady(){var g=$("#go");if(g){g.disabled=false;g.textContent="Lancer la partie"}if(NET&&NET.pending)netClientStart(NET.pending);if(AFTER)majAfter();else if(ONW)onlineBtn();else retourOuvre()}
 // il n'a pas pu se charger
 function engineFail(){engErr=true;var g=$("#go");if(g){g.disabled=true;g.textContent="Moteur indisponible"}var e=$("#err");if(e)e.textContent=ERRTXT;if(ONW)onlineBtn()}
 resize();requestAnimationFrame(frame);home();majStart();
