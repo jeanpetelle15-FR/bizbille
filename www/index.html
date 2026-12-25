@@ -22,7 +22,7 @@
 // Il ne démarre une version téléchargée que si elle porte la signature de Bizbille (clé publique PUB ci-dessous), et il
 // revérifie à chaque ouverture celle qu'il a gardée : une version trafiquée, même venue de la page GitHub, est jetée.
 (function(){
-var BASE_V="2.4.1"; // la version du jeu fournie avec l'application
+var BASE_V="2.5.0"; // la version du jeu fournie avec l'application
 var PUB="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwqklMfbO+1C2nnFV5I8mkZ3Om2JteiJexbDntWmW3tXbLJBPlrn0/PG7FbTI8S6X2qaCeBY3gibj689lrmfVA=="; // la clé publique de Bizbille (ECDSA P-256)
 var REMOTE=window.BZ_UPD_BASE!=null?window.BZ_UPD_BASE:(/(^|\.)github\.io$/.test(location.hostname)?"":"https://jeanpetelle15-fr.github.io/bizbille/");
 function vcmp(a,b){a=String(a||"0").split(".");b=String(b||"0").split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}

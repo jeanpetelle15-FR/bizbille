@@ -19,5 +19,7 @@ Le dossier `www/` contient le jeu ; `android/` l'application Android (Capacitor)
 - Les règles (cases spéciales, pièces, bonus d'impact, consommables, prix) sont dans la partie 5 bis du script.
 - En ligne, chaque téléphone calcule la même partie : rien, dans les règles, ne doit dépendre de l'heure, de l'écran ou de `Math.random`, et tout ce
   qui vient d'un autre téléphone est vérifié avant de servir (parties 7 et 5 bis).
+- L'affichage suit ce qui se passe : toutes les images de l'écran pendant une chute, 30 par seconde quand rien ne bouge vite, et entre deux images le
+  téléphone ne fait rien (`rythme`, `wake`, `effet` et `boucles`, partie 10). Une nouvelle animation doit passer par là : voir « Ajouter quelque chose qui bouge ».
 - Un joueur parti sans le vouloir peut revenir : son téléphone relit les messages de la manche, gardés dans le salon (« Revenir dans sa partie », partie 7).
   Si c'est l'hôte qui ne revient pas, un autre téléphone devient l'arbitre (« L'hôte ne revient pas », juste avant).

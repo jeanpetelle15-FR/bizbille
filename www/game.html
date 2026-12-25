@@ -84,12 +84,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pc #txt{text-shadow:none}
 /* la zone du joueur actif pulse exactement comme la roue : elle respire et une lumière l'entoure */
 .pc.cur .pin::after{content:"";position:absolute;inset:-3px;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 calc(var(--hu,1px)*3) var(--glow),0 0 calc(var(--hu,1px)*14) var(--glow)}
-.pc.cur.lit .pin{animation:breathe 1.5s ease-in-out infinite}
-.pc.cur.lit.glo .pin{animation:breathe 1.5s ease-in-out infinite,hglow 1.5s ease-in-out infinite}
-.pc.cur.lit.glo .pin::after{animation:hhalo 1.5s ease-out infinite}
+.pc.cur.lit .pin{animation:breathe 1.5s ease-in-out infinite;will-change:transform} /* (will-change : son image est faite une fois, puis seulement étirée ; voir boucles) */
+.pc.cur.lit.glo{position:relative}
+.pc.cur.lit.glo::before{content:"";position:absolute;inset:0;border-radius:var(--rsc,999px);pointer-events:none;background:var(--rfd,var(--glow));box-shadow:0 0 18px 4px var(--glow);animation:hglow 1.5s ease-in-out infinite,breathe 1.5s ease-in-out infinite;will-change:transform,opacity} /* sa lumière, derrière lui */
+[data-skin=bois] #pl{--rsc:6px}[data-skin=neon] #pl{--rsc:7px;--rfd:rgba(190,110,255,.22)}[data-skin=foraine] #pl,[data-skin=vitrail] #pl{--rsc:9px} /* --rsc : les coins de la zone du score (.sc) ; --rfd : la lumière qui passe à travers elle */
+.pc.cur.lit.glo .pin::after{animation:hhalo 1.5s ease-out infinite;will-change:transform,opacity}
 @keyframes hhalo{0%{opacity:.95;transform:scale(1)}100%{opacity:0;transform:scale(1.1,1.45)}}
-@keyframes hglow{0%,100%{filter:drop-shadow(0 0 2px var(--glow))}50%{filter:drop-shadow(0 0 9px var(--glow))}}
-@media (prefers-reduced-motion:reduce){.pc.cur.lit .pin,.pc.cur.lit.glo .pin,.pc.cur.lit .pin::after,.pc.cur.lit.glo .pin::after{animation:none}.pc.cur.lit.glo .pin{filter:drop-shadow(0 0 6px var(--glow))}}
+@keyframes hglow{0%,100%{opacity:.6}50%{opacity:1}} /* (une opacité, pas un filtre : un filtre réveillait la page à chaque image) */
+@media (prefers-reduced-motion:reduce){.pc.cur.lit .pin,.pc.cur.lit.glo::before,.pc.cur.lit.glo .pin::after{animation:none}.pc.cur.lit.glo .pin::after{display:none}}
 .ib{position:relative;width:max(24px,calc(var(--hu,1px)*34));height:max(24px,calc(var(--hu,1px)*34));padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 .ib svg{width:56%;height:56%;display:block}
 .ib::after{content:"";position:absolute;inset:-8px}
@@ -173,8 +175,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #wheel{position:absolute;display:block;left:12px;top:4px;width:84px;height:84px;border-radius:50%;z-index:1;background:conic-gradient(var(--cB) 0 90deg,var(--cR) 90deg 180deg,var(--cA) 180deg 270deg,var(--cG) 270deg 360deg);transition:transform 1.6s cubic-bezier(.15,.7,.2,1)}
 #shine{position:absolute;left:16px;top:8px;width:76px;height:76px;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2}
 #shine::before{content:"";position:absolute;top:-25%;left:-55%;width:38%;height:150%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.65),rgba(255,255,255,0));opacity:0;transform:rotate(18deg)}
-#dock.pret.invite #halo{animation:halo 1.1s ease-out infinite}
-#dock.pret #ww{animation:breathe 1.5s ease-in-out infinite}
+#dock.pret.invite #halo{animation:halo 1.1s ease-out infinite;will-change:transform,opacity}
+#dock.pret #ww{animation:breathe 1.5s ease-in-out infinite;will-change:transform}
 @keyframes halo{0%{opacity:.95;transform:scale(.97)}100%{opacity:0;transform:scale(1.34)}}
 @keyframes sweep{0%{opacity:0;transform:translateX(0) rotate(18deg)}8%{opacity:1}45%{opacity:1;transform:translateX(430%) rotate(18deg)}52%,100%{opacity:0;transform:translateX(430%) rotate(18deg)}}
 @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
@@ -231,8 +233,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill{display:flex;align-items:center;gap:12px;padding:12px 24px 12px 16px;border-radius:999px;font-weight:800;font-size:19px}
 #bt .bsub{display:block;font-size:.68em;font-weight:600;opacity:.85;line-height:1.15}
 #bm{width:32px;height:32px;border-radius:50%;background:center/contain no-repeat}
-#banner.run #bm{animation:shine .45s ease-in-out 5 alternate}
-@keyframes shine{from{box-shadow:0 0 6px var(--tc)}to{box-shadow:0 0 14px rgba(255,255,255,.9),0 0 30px var(--tc);filter:brightness(1.25)}}
+#bm{position:relative}
+#bm::before,#bm::after{content:"";position:absolute;inset:0;border-radius:inherit}
+#bm::before{box-shadow:0 0 6px var(--tc)}
+#bm::after{background:inherit;box-shadow:0 0 14px rgba(255,255,255,.9),0 0 30px var(--tc);filter:brightness(1.25);opacity:0}
+#banner.run #bm::before{animation:shine .45s ease-in-out 5 alternate-reverse both}
+#banner.run #bm::after{animation:shine .45s ease-in-out 5 alternate both}
+@keyframes shine{from{opacity:0}to{opacity:1}}
 @keyframes slideTurn{0%{transform:translateX(110vw);animation-timing-function:cubic-bezier(.16,.8,.3,1)}17%{transform:translateX(0);animation-timing-function:linear}77%{transform:translateX(-14px);animation-timing-function:cubic-bezier(.6,0,.9,.45)}100%{transform:translateX(-110vw)}}
 
 /* Gelée : bonbons translucides ; la roue est un ourson en gelée (oreilles, petit visage au centre) */
@@ -251,8 +258,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes squish{0%{transform:scale(1,1)}14%{transform:scale(1.15,.85)}32%{transform:scale(.92,1.09)}52%{transform:scale(1.05,.96)}72%{transform:scale(.98,1.02)}100%{transform:scale(1,1)}}
 @media (prefers-reduced-motion:reduce){[data-skin=gelee] #dock.pret #ww,[data-skin=gelee] #dock #ww.squish{animation:none}}
 [data-skin=gelee] .pc.cur.lit .pin{animation:jelly 1.6s ease-in-out infinite}
-[data-skin=gelee] .pc.cur.lit.glo .pin{animation:jelly 1.6s ease-in-out infinite,hglow 1.5s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){[data-skin=gelee] .pc.cur.lit .pin,[data-skin=gelee] .pc.cur.lit.glo .pin{animation:none}}
+[data-skin=gelee] .pc.cur.lit.glo::before{animation:hglow 1.5s ease-in-out infinite,jelly 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){[data-skin=gelee] .pc.cur.lit .pin,[data-skin=gelee] .pc.cur.lit.glo::before{animation:none}}
 [data-skin=gelee] #card{background:#FFF6EC;border-radius:26px;box-shadow:0 0 0 4px #E8336F,0 18px 40px rgba(150,10,60,.35)}
 [data-skin=gelee] #card h2{color:#E8336F;font-weight:600}
 [data-skin=gelee] .row{font-weight:600}
@@ -292,7 +299,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){#dlg{animation:none}}
 .dmsg{font-size:17px;line-height:1.4;text-align:center;font-weight:700;margin:4px 0 16px}
 /* les pages complètes (salon, en ligne) : le plateau ne se voit plus derrière */
-html.pg #mn,html.pg #dock,html.pg #banner{visibility:hidden}
+html.pg #mn,html.pg #dock,html.pg #banner,html.acc #mn,html.acc #dock,html.acc #banner{visibility:hidden} /* .pg : une page (le salon, jouer en ligne) ; .acc : l'accueil */
 html.pg #modal{background:none;padding-top:calc(68px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 #pgbar{display:none;position:absolute;left:0;right:0;top:0;z-index:2;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px));pointer-events:none}
 html.pg #pgbar{display:flex}
@@ -451,14 +458,15 @@ i.hx,.sc .cr i.hx{display:inline-block;flex:none;width:1.2em;height:1.2em;border
 #dkq::after{content:"";position:absolute;left:calc(var(--du)*8);top:0;bottom:0;width:calc(var(--du)*13);background:linear-gradient(90deg,var(--omf,rgba(20,0,70,.34)),rgba(0,0,0,0));opacity:0;transition:opacity .3s;pointer-events:none} /* l'ombre de la barre du cadre sur le deck, qui sort de derrière elle */
 #dock.do #dkq::after{opacity:1}
 /* l'onglet du deck : sa forme est dans #dkb */
-#dkt{position:absolute;left:100%;top:calc(var(--du)*17.5);width:max(23px,calc(var(--du)*52));height:calc(var(--du)*124);padding:0 calc(var(--du)*3) 0 0;border:0;background:none;color:var(--ico);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--du)*8);cursor:pointer;pointer-events:auto;transition:opacity .3s;-webkit-tap-highlight-color:transparent}
+#dkt{position:absolute;left:100%;top:calc(var(--du)*17.5);width:max(23px,calc(var(--du)*52));height:calc(var(--du)*124);padding:0 calc(var(--du)*3) 0 0;border:0;background:none;color:var(--ico);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--du)*8);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#dkt>*{transition:opacity .3s}
 #dkt::after{content:"";position:absolute;inset:calc(var(--du)*-14) -14px calc(var(--du)*-14) 0} /* plus de place pour le doigt */
 #dkt svg{flex:none;display:block;width:calc(var(--du)*32);height:calc(var(--du)*32);fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#dkt .fd{width:calc(var(--du)*17);height:calc(var(--du)*22);stroke-width:3.4;transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
-#dkt .bs{width:calc(var(--du)*29);height:calc(var(--du)*30);fill:currentColor;stroke:none}
+#dkt .fd{width:calc(var(--du)*17);height:calc(var(--du)*22);stroke-width:3.4;transition:transform .34s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+#dkt .bs{flex:none;display:block;width:calc(var(--du)*29);height:calc(var(--du)*30);pointer-events:none}#dkt .bs svg{width:100%;height:100%;fill:currentColor;stroke:none}
 #dkt:active svg{transform:scale(.9)}
 #dock.do #dkt .fd{transform:scaleX(-1)}
-#dock.df #dkb{opacity:.55}#dock.df #dkt{opacity:.75} /* rangé : translucide, comme la roue */
+#dock.df #dkb{opacity:.55}#dock.df #dkt>*{opacity:.75} /* rangé : translucide, comme la roue (chaque dessin de l'onglet, pas l'onglet entier : la carte graphique le dessinerait à part) */
 #dock.sanse #dkt .vi{display:none}
 #dock.df #sac.ok~#dkt .bs{animation:sacok 3.2s ease-in-out infinite} /* de quoi prendre un consommable : le petit sac sautille */
 /* les émotes et les consommables : le même creux */
@@ -776,7 +784,7 @@ html.pg #tir{visibility:hidden}
 <div id="app">
 <main id="mn"><canvas id="cv"></canvas><canvas id="cx" aria-hidden="true"></canvas><canvas id="cad" aria-hidden="true"></canvas><div id="hud"><div id="pl"><span id="dot"><canvas id="dotc"></canvas><canvas id="actc"></canvas></span><span id="txt"></span></div><div id="hbtn"><button class="ib" id="mnu" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" aria-hidden="true"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15"/></svg></button></div></div></main>
 </div>
-<aside id="dock" class="rf df"><div id="dkq"><div id="dkp"><div id="dkb"><i></i><svg id="dkc" aria-hidden="true"><path/></svg></div><div id="emg" role="group" aria-label="Émotes"></div><button id="sac" class="non" type="button" aria-label="Consommables" aria-expanded="false"><svg class="fl" viewBox="0 0 15 8" aria-hidden="true"><path d="M2 6.3 7.5 1.8 13 6.3"/></svg><canvas id="sacc"></canvas><span class="sn" id="sact"></span><span class="cr"><i class="hx"></i><b id="sacn">0</b></span></button><button id="dkt" type="button" aria-label="Ouvrir le deck : émotes et consommables" aria-expanded="false"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="M7.8 14.2c1.9 2.8 6.5 2.8 8.4 0M8.6 9v.8M15.4 9v.8"/></svg><svg class="fd" viewBox="0 0 12 18" aria-hidden="true"><path d="M3 3l6 6-6 6"/></svg><svg class="bs" viewBox="0 0 24 25" aria-hidden="true"><path d="M8 1h8l-1.6 4.6C20 8 22.5 13 22.5 17.5c0 5-3.5 7-10.5 7s-10.5-2-10.5-7C1.5 13 4 8 9.6 5.6z"/></svg></button></div></div><div id="vis" aria-hidden="true"><canvas id="visc"></canvas><span id="vist" role="status"></span><button id="visx" type="button" aria-label="Annuler"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></button></div><div id="dkr"><div id="wwz"><canvas id="wfxb" aria-hidden="true"></canvas><button id="ww" type="button" aria-label="Tourner la roue" disabled><span id="halo"></span><span id="wheel"><i id="wz"></i></span><span id="shine"></span></button><svg id="wpn" viewBox="0 0 23 26" aria-hidden="true"><path d="M3 3.5 20 13 3 22.5z"/></svg><canvas id="wfxf" aria-hidden="true"></canvas></div></div></aside>
+<aside id="dock" class="rf df"><div id="dkq"><div id="dkp"><div id="dkb"><i></i><svg id="dkc" aria-hidden="true"><path/></svg></div><div id="emg" role="group" aria-label="Émotes"></div><button id="sac" class="non" type="button" aria-label="Consommables" aria-expanded="false"><svg class="fl" viewBox="0 0 15 8" aria-hidden="true"><path d="M2 6.3 7.5 1.8 13 6.3"/></svg><canvas id="sacc"></canvas><span class="sn" id="sact"></span><span class="cr"><i class="hx"></i><b id="sacn">0</b></span></button><button id="dkt" type="button" aria-label="Ouvrir le deck : émotes et consommables" aria-expanded="false"><svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6"/><path d="M7.8 14.2c1.9 2.8 6.5 2.8 8.4 0M8.6 9v.8M15.4 9v.8"/></svg><svg class="fd" viewBox="0 0 12 18" aria-hidden="true"><path d="M3 3l6 6-6 6"/></svg><span class="bs"><svg viewBox="0 0 24 25" aria-hidden="true"><path d="M8 1h8l-1.6 4.6C20 8 22.5 13 22.5 17.5c0 5-3.5 7-10.5 7s-10.5-2-10.5-7C1.5 13 4 8 9.6 5.6z"/></svg></span></button></div></div><div id="vis" aria-hidden="true"><canvas id="visc"></canvas><span id="vist" role="status"></span><button id="visx" type="button" aria-label="Annuler"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9"/></svg></button></div><div id="dkr"><div id="wwz"><canvas id="wfxb" aria-hidden="true"></canvas><button id="ww" type="button" aria-label="Tourner la roue" disabled><span id="halo"></span><span id="wheel"><i id="wz"></i></span><span id="shine"></span></button><svg id="wpn" viewBox="0 0 23 26" aria-hidden="true"><path d="M3 3.5 20 13 3 22.5z"/></svg><canvas id="wfxf" aria-hidden="true"></canvas></div></div></aside>
 <div id="mnv" hidden></div><div id="mnp" aria-label="Menu"><button class="mi" id="snd" type="button" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7"/><path class="w" d="M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>Son</span><i class="sw"></i></button><button class="mi" id="skb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.4c-3.4 1.7-7.6 5.7-9.9 8.8l2.1 2.1c3.1-2.3 7.1-6.5 8.8-9.9-.1-.5-.5-.9-1-1z"/><path d="M10.1 13.2c-2.2 0-3.8 1.4-4 3.4-.1 1.3-.8 2.4-2.1 2.9 2.7 1.3 6.1.9 7.6-.9 1-1.2 1-2.8-.1-4"/></svg><span>Apparence</span></button><button class="mi" id="suc" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 4h9v4.6a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.8H5.1c0 2.3 1.2 3.8 3 4.2M16.5 5.8h2.4c0 2.3-1.2 3.8-3 4.2"/><path d="M12 13.1v3.4M8.6 20h6.8M9.6 16.5h4.8l.6 3.5H9z"/></svg><span>Succès</span></button><button class="mi" id="menu" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 20.5V4.6c0-.6.5-1.1 1.1-1.1h8.8c.6 0 1.1.5 1.1 1.1v15.9"/><path d="M4 20.5h16"/><circle cx="14.4" cy="12.4" r="1.15" fill="currentColor" stroke="none"/></svg><span>Quitter la partie</span></button></div>
 <div id="tir" aria-hidden="true"><div id="tirb"><button id="tirf" type="button" aria-label="Fermer"><svg viewBox="0 0 30 10" aria-hidden="true"><path d="M4 2.5 15 7.5 26 2.5"/></svg></button><div class="tirh"><i class="mb"></i><span id="tirn"></span><span class="cr"><i class="hx"></i><span id="tircr"></span></span></div><div id="tirc"></div><p id="tirx" role="status"></p><p id="tiry"></p></div></div>
 <div id="banner"><div class="pill"><span id="bm"></span><span id="bt"></span></div></div>
@@ -819,7 +827,7 @@ html.pg #tir{visibility:hidden}
 //                                  les manches et les points (MT, gain, closeWin, roundEnd, matchWinner), les tours
 //                                  (startTurn, next, settled), le bot (fallEV, botChoice, botMove), la fin (end), le salon du
 //                                  jeu local (menu), les touchers, la surveillance des chutes et des arrivées (step)
-//    5 bis. Les cases spéciales, les pièces, les vols et les consommables : placeCases, coup, tileOut, agit, coupPas, toucher,
+//    5 bis. Les cases spéciales, les pièces, les vols et les consommables : placeCases, remetPieces, coup, tileOut, prime, agit, coupPas, toucher,
 //                                  bonusImpact, orx (la bille d'or), usure, tourVar, prendre, botCons, botCible (les règles seulement, sans dessin ni son)
 //    6. Le bandeau et la fête .... la petite bille du joueur actif (drawBadge), le logo (drawLogo), le feu d'artifice de la
 //                                  victoire (startFireworks, fw…), la roue qui invite à la toucher (wheelFx)
@@ -831,7 +839,8 @@ html.pg #tir{visibility:hidden}
 //    9. Les pages ................ accueil (home), jouer en ligne, quitter la partie (pauseCard), revanche,
 //                                  bouton retour d'Android (goBack), questions « Veux-tu vraiment quitter ? » (dlgAsk),
 //                                  l'image de l'accueil (hTitle…), le jeu à la verticale (landCheck), l'écran allumé (wakeOn)
-//   10. La boucle d'animation .... frame, oneFrame : physique, réseau, dessin (seulement si quelque chose change : pace) ;
+//   10. La boucle d'animation .... frame, oneFrame : physique, réseau, dessin (seulement si quelque chose change : pace) ; elle dort entre deux images
+//                                  quand rien ne bouge vite (rythme, wake) et mène les animations sans fin du CSS (boucles) ;
 //                                  resize : la mise à l'échelle du plateau à l'écran
 //   11. Les apparences ........... SKINS (couleurs, police), les victoires qui les débloquent (DEBL, victoire, ouverte), leur menu et leurs images (skinDlg,
 //                                  apFait), billes et tuiles préparées en petites images (marbleSprites, tileSprite), BOARD[apparence] et le décor
@@ -867,7 +876,7 @@ html.pg #tir{visibility:hidden}
 // COMMENT FAIRE…
 //   · Changer une règle du jeu : opts et forceInfo (quelles tuiles), removeTile, buildTile, settled (la fin d'un tour), gain et
 //     bumpScore (les points). Le bot choisit avec fallEV et botChoice : à garder d'accord avec les règles.
-//   · Régler les nouveautés (partie 5 bis) : NSPE et NUSE (cases spéciales et usées par manche), LIMU (usure), PRIME (argent, or), NPIECE et PCOUPS
+//   · Régler les nouveautés (partie 5 bis) : NSPE et NUSE (cases spéciales et usées par manche), LIMU (usure), PRIME (argent, or), NPIECE
 //     (pièces), VOL et VOLPK (bonus d'impact), ORX (la Bille d'or), PRIX (en crédits), CR0 (les crédits du départ), ARC (les zones « toutes les
 //     couleurs » de la roue). Ailleurs : PARR (les points de l'arrivée, partie 5), REBA et REBB (les rebonds, partie 4).
 //   · Ajouter un consommable : son prix dans PRIX (l'ordre des cartes), son effet dans prendre ou agit (et MECHE s'il arrive sur le plateau), ce qu'en
@@ -884,6 +893,9 @@ html.pg #tir{visibility:hidden}
 //   · Toucher à la physique : en ligne, chaque téléphone doit trouver exactement le même résultat, au bit près. Donc, dans
 //     physStep, step, removeTile, la partie 5 bis et ce qu'ils appellent : le hasard vient de grnd() (jamais Math.random), les sinus et les
 //     cosinus sont arrondis, et rien ne dépend de l'heure, du dessin, de l'apparence ni de la taille de l'écran.
+//   · Ajouter quelque chose qui bouge : sur le plateau, effet(durée, dessin) suffit (il réveille la boucle). Sinon, dire à rythme (partie 10) quand il faut plus de
+//     30 images par seconde, et à pace si c'est le plateau lui-même. Dans le bandeau et le deck, une animation CSS sans fin est menée par boucles : n'y animer
+//     que transform, translate, scale ou opacity (le reste fait redessiner la page à chaque image). Une grande toile qui ne se voit plus : la vider (width = 0).
 //   · Essayer le jeu en ligne sans Firebase : window.BZ_NET="local" avant ce script, puis deux onglets du même navigateur.
 //   · Publier une version : GAME_VERSION et CHANGELOG (partie 8), puis version.json (voir « Les mises à jour »).
 //   · Les réglages gardés sur l'appareil (localStorage) commencent tous par « bizbille- ».
@@ -1095,9 +1107,18 @@ $("#snd").addEventListener("click",function(){
 var world=null,eq=null,ground=null,kinds={},mByCol={},fByCol={},flaps=[],TH0=.14,THM=1.3;
 // groupes de collision : (appartenance << 16) | filtre
 var G_DECOR=0x0001FFFF,G_BILLE=0x0002FFFF,G_ARRIVEE=0x0006FFFF,G_LID=0x00040004,G_FLAP=0x00080002;
-// la position d'un corps du moteur, en unités du plateau
-function P(b){var t=b.translation();return {x:t.x*S,y:t.y*S}}
-function speed(b){var v=b.linvel();return Math.sqrt(v.x*v.x+v.y*v.y)*S/120} // la vitesse d'un corps, en unités par pas (√ et non Math.hypot : le même résultat sur tous les téléphones)
+// Après chaque pas, Rapier relit une par une toutes les formes du monde, au cas où il en aurait créé (des corps mous : le jeu n'en a pas). C'était près de la
+// moitié du temps d'un pas : on l'en dispense. À faire pour chaque monde, neuf ou relu d'une photo.
+function monde(w){w.mapNewSoftBodies=function(){};return w}
+var VT={x:0,y:0}; // un vecteur de travail : le moteur y écrit sa réponse, au lieu d'en fabriquer un nouveau à chaque question
+// la position d'un corps du moteur, en unités du plateau (o : où l'écrire ; sinon, un nouvel objet)
+function P(b,o){var t=b.translation(VT);if(!o)o={x:0,y:0};o.x=t.x*S;o.y=t.y*S;return o}
+var RV=null; // le même genre de vecteur, mais du côté du moteur
+function lance(b,x,y){ // donne à un corps sa vitesse, comme b.setLinvel({x:x,y:y},true), sans fabriquer de vecteur dans le moteur à chaque appel
+  var r=b.rawSet;if(!r||!r.rbSetLinvel||!RAPIER.VectorOps){b.setLinvel({x:x,y:y},true);return}
+  if(RV){RV.x=x;RV.y=y}else RV=RAPIER.VectorOps.intoRaw({x:x,y:y});r.rbSetLinvel(b.handle,RV,true);
+}
+function speed(b){var v=b.linvel(VT);return Math.sqrt(v.x*v.x+v.y*v.y)*S/120} // la vitesse d'un corps, en unités par pas (√ et non Math.hypot : le même résultat sur tous les téléphones)
 // ajoute une forme fixe au décor et retient ce que c'est (kinds)
 function decor(d,kind,rest,fric){var c=world.createCollider(d.setRestitution(rest).setFriction(fric).setCollisionGroups(G_DECOR),ground);kinds[c.handle]=kind;return c}
 // une boîte fixe (les murs)
@@ -1166,20 +1187,21 @@ function rrPair(o){if(RRT)return;var k=kinds[o.handle];if(k==="brass"||k==="tile
 function rollResist(){
   for(var j=0;j<marbles.length;j++){var m=RRM=marbles[j];RRT=false;
     world.contactPairsWith(m.c,rrPair);
-    if(RRT&&m.touch){var v=m.b.linvel(),sp=Math.sqrt(v.x*v.x+v.y*v.y);if(sp>0){var f=Math.max(0,sp-RR/120)/sp;m.b.setLinvel({x:v.x*f,y:v.y*f},true);m.b.setAngvel(m.b.angvel()*f,true)}}
+    if(RRT&&m.touch){var v=m.b.linvel(VT),sp=Math.sqrt(v.x*v.x+v.y*v.y);if(sp>0){var f=Math.max(0,sp-RR/120)/sp;lance(m.b,v.x*f,v.y*f);m.b.setAngvel(m.b.angvel()*f,true)}}
     m.touch=RRT;
   }
 }
 function physStep(){ // un pas de physique (1/120 s)
   PSTEP++;if(FZ)return; // tout est posé : rien à calculer
-  var i;for(i=0;i<marbles.length;i++)marbles[i].pv=marbles[i].b.linvel(); // les vitesses d'avant le choc (sons, éclats, points)
-  for(i=0;i<flaps.length;i++)flaps[i].pv=flaps[i].b.linvel();
+  var i,m;for(i=0;i<marbles.length;i++){m=marbles[i];m.pv=m.b.linvel(m.pv)} // les vitesses d'avant le choc (sons, éclats, points)
+  for(i=0;i<flaps.length;i++){m=flaps[i];m.pv=m.b.linvel(m.pv)}
   world.step(eq);
   rollResist();
   collideSounds();
   if(POSE)restCheck();
 }
 // ---------- Le plateau au repos ----------
+// (Le moteur est appelé 120 fois par seconde : dans physStep, step et ce qu'ils appellent, on évite de fabriquer des objets. Voir monde, VT, RV et lance.)
 // Le moteur physique coûte autant quand rien ne bouge que pendant une chute, et une partie, c'est surtout de l'attente (l'annonce,
 // la roue, le choix d'une case). Quand la chute est finie (POSE, mis par settled) et que plus rien ne bouge depuis 0,4 s, on fige
 // le monde (FZ) : les pas continuent d'être comptés, sans calcul, jusqu'à la prochaine tuile retirée ou reconstruite (unfreeze).
@@ -1188,11 +1210,11 @@ var FZ=false,FZN=0,POSE=false; // figé ; pas de suite sans mouvement ; la chute
 // après une chute : plus rien ne bouge depuis assez longtemps ? alors on fige
 function restCheck(){
   var i,m,v,w;
-  for(i=0;i<marbles.length;i++){m=marbles[i];v=m.b.linvel();w=m.b.angvel();if(m.wo||v.x*v.x+v.y*v.y>5e-5||w>.06||w<-.06){FZN=0;return}} // (m/s, rad/s)
+  for(i=0;i<marbles.length;i++){m=marbles[i];v=m.b.linvel(VT);w=m.b.angvel();if(m.wo||v.x*v.x+v.y*v.y>5e-5||w>.06||w<-.06){FZN=0;return}} // (m/s, rad/s)
   for(i=0;i<flaps.length;i++){w=flaps[i].b.angvel();if(w>.02||w<-.02){FZN=0;return}}
   if(++FZN>=48)FZ=true;
 }
-function unfreeze(){FZ=false;FZN=0;POSE=false;IMOK=false} // (et l'image est à refaire)
+function unfreeze(){FZ=false;FZN=0;POSE=false;IMOK=false;wake()} // (et l'image est à refaire)
 // ==================== 5. UNE PARTIE : création, roue, tuiles, tours, bots, fin ====================
 // Les phases d'un tour (variable phase) : "turn" (annonce) → "spin" (on peut tourner la roue) → "wheel" (elle tourne)
 // → "pick" (choisir une tuile de la couleur wc) → "sim" (les billes tombent) → "settle" (tout se pose) → tour suivant.
@@ -1207,7 +1229,7 @@ function newGame(cfg){winKey=null;clearTimeout(WINT);stopFireworks();card.classL
   gid++;unfreeze();
   if(world){world.free();world=null}
   if(eq){eq.free();eq=null}
-  world=new RAPIER.World({x:0,y:15});world.timestep=1/120;
+  world=monde(new RAPIER.World({x:0,y:15}));world.timestep=1/120;
   eq=new RAPIER.EventQueue(true);
   ground=world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
   roueOuvre(false);deckOuvre(false);viseOubli();kinds={};mByCol={};fByCol={};polys=[];tiles=[];marbles=[];flaps=[];bumpOf={};BUMPP={};flashes=[];SCOREON=false;RNDB=true;fxClear();
@@ -1306,7 +1328,7 @@ function isOpt(i,c){return opts().some(function(o){return o[0]===i&&o[1]===c})}
 function arrived(p){return marbles.filter(function(m){return m.p===p&&m.arr}).length}
 // remet l'écran d'accord avec l'état : nom, roue et deck, aide au choix, scores ; en ligne, annonce la phase
 function ui(){
-  if(!players||NET&&NET.vite)return; // (pendant un long rattrapage : une seule fois, à la fin)
+  if(!players||NET&&NET.vite)return;wake(); // (pendant un long rattrapage : une seule fois, à la fin)
   var p=over&&winKey?winKey:players[turn];
   dot.style.color=col(p);dot.classList.add("on");
   var nm=pname(p)+(NET&&NET.away&&NET.away[p]&&!over?" · hors ligne":"");if(txt.textContent!==nm)txt.textContent=nm; // le nom seulement (et « hors ligne » si on l'attend) : la bille qui rayonne, la roue qui brille et les tuiles qui clignotent montrent quoi faire
@@ -1598,6 +1620,7 @@ function startTurn(ag){
   if(NET)NET.spinQ=null;
   later(function(){if(phase!=="turn")return;phase="spin";ui();if(isBot())later(botSpin,ag===1?500:1000);else if(netHost()&&NET.spinQ===turn){NET.spinQ=null;spin()}},ms);
 }
+bn.addEventListener("animationend",function(e){if(e.target===bn)bn.classList.remove("run")}); // l'annonce est sortie de l'écran : elle ne garde plus de place dans la mémoire
 function annonce(ag){ // le bandeau du tour, comme sur tous les téléphones ; rend sa durée (ms) : une relance est plus rapide
   var p=players[turn];bn.style.setProperty("--tc",col(p));$("#bm").style.backgroundImage="url("+BM[p]+")";turnText(p,ag);
   bn.classList.remove("run","vite");void bn.offsetWidth;bn.classList.add("run");if(ag)bn.classList.add("vite");pingBadge(ag);
@@ -1612,7 +1635,7 @@ function settled(){
   var jeu=phase!=="settle"; // (settle : la mise en place des billes, avant le premier tour)
   if(jeu&&usure())return; // une case trop usée casse maintenant : le coup continue
   if(TU.op)orFini();
-  if(jeu&&!TU.rel&&++TU.nc%PCOUPS===0)posePiece();
+  if(jeu){if(!TU.rel)TU.nc++;remetPieces()}
   POSE=true; // la chute est finie : le plateau pourra se figer (restCheck)
   if(lsOn()){SNAPQ=true;NET.sset=FST; // en ligne : une photo du monde à la fin de chaque chute, puis toutes les 30 pas (voir lsTick)
     if(!NET.host){LSET=true;PTW=1;if(phase==="settle")SCOREON=true;else marbles.forEach(closeWin);NET.pumpReq=true;return}} // un invité attend le message turn de l'hôte
@@ -1846,7 +1869,7 @@ function step(dt){
   var ch=false,mx=0;
   var na=[];
   marbles.forEach(function(m){
-    m.q=P(m.b);
+    m.q=P(m.b,m.q);
     if(!m.arr&&m.q.y>PT+40)na.push(m);
     else if(!m.arr)mx=Math.max(mx,speed(m.b));
   });
@@ -1877,20 +1900,22 @@ var last=0,acc=0;
 //
 // LES CASES : tiles[i][c].k est la sorte de case, .u ses fissures, .p vaut 1 si une pièce flotte au-dessus.
 //   · usée : toute case qui porte une bille se fissure à chaque tour de roue, peu importe le joueur ; au 6e tour (LIMU), elle casse à la fin
-//     du coup, et ses billes tombent. Au dernier cran avant de casser (« usée au max », voir aBout), elle tient encore les billes déjà posées
-//     dessus, mais si une bille la touche, la bille rebondit et la case éclate au même moment. La manche commence avec 8 cases usées au max ;
+//     du coup, et ses billes tombent. Le tout premier tour de la manche n'use rien (TU.nc vaut 0) : toutes les billes viennent d'être posées au départ.
+//     Au dernier cran avant de casser (« usée au max », voir aBout), elle tient encore les billes déjà posées
+//     dessus, mais si une bille la touche, la bille rebondit et la case éclate au même moment. La manche commence avec 8 cases usées au max.
+//     L'onde de choc use aussi d'un cran toutes les cases à sa portée, avec ou sans bille (coupPas) ;
 //   · argent (ARG), or (OR) : on ne peut les choisir que si une de ses propres billes est posée dessus ; on gagne alors 500 ou 1 000 points par bille
 //     à soi posée dessus (avec Pickpocket : n'importe quelle bille suffit, et toutes comptent),
-//     hors combo ; si elles cassent autrement, personne ne gagne rien. L'argent casse au 9e tour, l'or ne s'use jamais. Une manche a 4 cases en
-//     argent et 2 en or : au plus une par étage, et chacune d'une couleur différente (les 6 couleurs y passent).
-// LES PIÈCES : une bille qui tombe dessus donne 1 crédit à son joueur ; si la case est retirée avant, la pièce part en fumée. Au début, au plus une
-//   par étage ; ensuite, une de plus tous les 4 coups.
+//     hors combo (prime). Les casser avec son Slingshot rapporte autant ; si elles cassent autrement, personne ne gagne rien. L'argent casse au 9e tour,
+//     l'or ne s'use jamais. Une manche a 4 cases en argent et 2 en or : au plus une par étage, et chacune d'une couleur différente (les 6 couleurs y passent).
+// LES PIÈCES : une bille qui tombe dessus donne 1 crédit à son joueur ; si la case est retirée avant, la pièce part en fumée. Il y en a toujours NPIECE sur
+//   le plateau : au début, au plus une par étage ; puis, à la fin de chaque coup, il en arrive autant qu'il en est parti (remetPieces).
 // LES BONUS D'IMPACT : quand deux billes adverses se cognent franchement, celle qui frappe vole 50 points au joueur de l'autre (hors combo). Voir bonusImpact.
 // LES CONSOMMABLES : un seul par tour, présélectionné quand on veut (ARMS, sur ce téléphone seulement). Il n'est confirmé, et payé avec des crédits
 //   (PRIX, selon sa puissance), que quand la roue part (prendre) ; il sert pendant ce tour. Les crédits sont gardés d'une manche à l'autre.
 //   Trois visent une case, choisie avant de tourner la roue (VISE ; TU.ci). Leur effet part juste après qu'on a retiré une case de la couleur tirée :
-//   · onde (1) : les billes proches de la case visée sautent (la case reste) ;
-//   · slingshot (2) : un tir précis fracasse la case visée ;
+//   · onde (1) : les billes proches de la case visée sautent, et les cases que l'onde traverse s'usent d'un cran ;
+//   · slingshot (2) : un tir précis fracasse la case visée ; en argent ou en or, avec une de ses billes dessus, elle paie comme s'il l'avait choisie ;
 //   · bombe (2) : la case visée explose avec ses voisines.
 //   Les autres :
 //   · double (2) : le même joueur joue deux tours de suite ;
@@ -1910,11 +1935,11 @@ var last=0,acc=0;
 //   od : l'onde qui avance {n : pas, x, y : son centre, m : les billes déjà touchées, un bit chacune}.
 var ARG=2,OR=3;
 var NSPE=[0,0,4,2],NUSE=8,LIMU=[6,0,9,0],PRIME=[0,0,500,1000]; // par sorte de case : combien par manche, tours de roue avant de casser (0 : jamais), points ; NUSE : les cases déjà usées au max au début
-var NPIECE=5,PCOUPS=4,PIR=26,PIH=17; // pièces au début, puis une de plus tous les 4 coups ; on la ramasse à moins de PIR de son centre (PIH au-dessus de la case)
+var NPIECE=5,PIR=26,PIH=17; // le nombre de pièces, du début à la fin de la manche (voir remetPieces) ; on en ramasse une à moins de PIR de son centre (PIH au-dessus de la case)
 var VOL=50,VOLPK=250; // les points volés par un bonus d'impact, et par une bille du pickpocket
-// Les prix, en crédits, d'après leur puissance : les points de plus qu'un tour sans rien, mesurés sur 5 000 tours de bots, à 4 et à 2 joueurs. Onde +96 et +100,
-// Slingshot +98 et +94, Tour double +104 et +133, bombe +200 et +242, Pickpocket +450 et +280 jusqu'à son tour suivant (et les autres en perdent), bille de
-// plomb +1 450 et +1 350. (Le Slingshot, le plus précis, coûte 2 : choix de l'auteur.) Un joueur ramasse 1 ou 2 crédits par manche.
+// Les prix, en crédits, d'après leur puissance : les points de plus qu'un tour sans rien, mesurés sur 6 000 tours de bots, à 4 et à 2 joueurs, avec les
+// règles de la 2.5.0. Onde +79 et +41, Tour double +148 et +117, bombe +228 et +200, Slingshot +252 et +226 (il paie l'argent et l'or), Pickpocket +584 et
+// +389 jusqu'à son tour suivant (et les autres en perdent), bille de plomb +1 450. Un joueur ramasse 2 ou 3 crédits par manche (1 ou 2 avant la 2.5.0).
 // La Bille d'or : la prochaine chute payante d'une bille vaut en moyenne 204 et 236 points ; avec ORX = 3, elle en rapporte donc environ +400 et +460 de plus.
 var PRIX={onde:1,slingshot:2,double:2,bombe:2,pickpocket:3,billeor:3,plomb:4},CONS=Object.keys(PRIX); // (du moins cher au plus cher : l'ordre des cartes du tiroir)
 var VISE={onde:1,bombe:1,slingshot:2,billeor:3}; // ceux qui visent : 1, une case, le personnage s'y installe ; 2, une case, il tire de loin ; 3, une de ses propres billes
@@ -1960,11 +1985,12 @@ function places(){marbles.forEach(function(m){var q=P(m.b);m.x0=q.x;m.y0=q.y;m.l
 // un coup commence : les cases qui portent une bille s'usent
 function coup(){
   places();marbles.forEach(function(m){m.cv=0}); // chaque paire de billes peut de nouveau se voler
+  if(!TU.nc)return; // le premier tour de la manche n'use rien : toutes les billes sont encore posées au départ
   var on=portees();for(var j in on){var t=tiles[Math.floor(j/NC)][j%NC];t._v=0;if(LIMU[t.k])t.u++}
 }
 function compte(p,m,i,c){if(m.arr||m.p!==p&&TU.pk!==p)return false;var r=restOn(m);return !!r&&r[0]===i&&r[1]===c} // la bille m, posée sur la case (i, c), compte-t-elle pour le joueur p ? Les siennes ; avec son Pickpocket, toutes
 function combien(p,i,c){return marbles.reduce(function(n,m){return n+(compte(p,m,i,c)?dore(m)?ORX:1:0)},0)} // par combien une case en argent ou en or serait multipliée pour lui (une bille d'or compte pour ORX)
-function prime(i,c){ // la case choisie est en argent ou en or : ses points, pour chaque bille qui compte. Pickpocket : s'il y avait une bille adverse dessus, c'est un vol
+function prime(i,c){ // la case choisie (ou cassée par son Slingshot) est en argent ou en or : ses points, pour chaque bille qui compte. Pickpocket : s'il y avait une bille adverse dessus, c'est un vol
   var n=PRIME[tiles[i][c].k],p=players[turn],x=0,vol=0;if(!n)return;
   marbles.forEach(function(m){if(compte(p,m,i,c)){x+=orx(m);if(m.p!==p)vol=1}});
   if(!x)return;gagne(p,n*x);if(vol)TU.vo=1;if(!FFW)primeFx(i,c,p,n,x)}
@@ -1978,7 +2004,7 @@ function gagne(p,n){MT.sc[p]=Math.max(0,(MT.sc[p]||0)+n);MT.rp[p]=(MT.rp[p]||0)+
 function agit(f){
   var i=f.i,c=f.c,m=marbles[f.m],r=m&&!m.arr?restOn(m):null;
   if(f.k==="onde")TU.od={n:0,x:tcx(i,c),y:ty(i),m:0}; // les billes sauteront quand l'onde les touchera
-  else if(f.k==="slingshot")tileOut(i,c,"tir");
+  else if(f.k==="slingshot"){prime(i,c);tileOut(i,c,"tir")} // (argent ou or : comme s'il l'avait choisie)
   else if(f.k==="plomb"){prime(i,c);
     if(m&&!m.arr){m.pb=true;m.c.setDensity(5)}
     tileOut(i,c,"choix");if(r)tileOut(r[0],r[1],"plomb");
@@ -1996,6 +2022,8 @@ function coupPas(){
   if(TU.od){var o=TU.od,r=++o.n*ONDV;simT=0;calm=0;
     marbles.forEach(function(m,j){if(m.arr||o.m>>j&1)return;var q=P(m.b),dx=q.x-o.x,dy=q.y-o.y,d=Math.sqrt(dx*dx+dy*dy);if(d>r||d>ONDR)return;
       o.m|=1<<j;var f=1-.3*d/ONDR,s=dx>8?1:dx<-8?-1:grnd()<.5?-1:1;m.b.setLinvel({x:s*(1.5+grnd()*.7)*f,y:-(4.4+grnd()*.7)*f},true);m.lb=1;if(!FFW)sauteFx(m)});
+    tiles.forEach(function(L,i){L.forEach(function(t,c){if(t.gone||t.na||!LIMU[t.k])return;var dx=tcx(i,c)-o.x,dy=ty(i)-o.y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<=r&&d<=ONDR&&(d>r-ONDV||o.n===1)&&++t.u>=LIMU[t.k])tileOut(i,c,"use")})}); // les cases qu'elle vient d'atteindre s'usent d'un cran ; une case déjà usée au max casse
     if(r>=ONDR)TU.od=null}
   marbles.forEach(function(m){if(m.arr)return;
     var i=Math.round((m.q.y+PIH-Y0)/PITCH);if(i<1||i>=NF)return;var c=Math.round((m.q.x-tcx(i,0))/CW),t=tiles[i][c];if(!t||!t.p||t.gone)return;
@@ -2039,9 +2067,10 @@ function usure(){
   marbles.forEach(closeWin);places();L.forEach(function(o){tileOut(o[0],o[1],"use")});
   phase="sim";simT=0;calm=0;return true;
 }
-function posePiece(){ // une pièce de plus, au hasard, sur une case normale et vide
-  var on=portees(),L=[],i,c,t;for(i=1;i<NF;i++)for(c=0;c<NC;c++){t=tiles[i][c];if(!t.gone&&!t.na&&!t.k&&!t.p&&!on[i*NC+c])L.push([i,c])}
-  if(!L.length)return;var o=L[Math.floor(grnd()*L.length)];tiles[o[0]][o[1]].p=1;if(!FFW)pieceVient(o[0],o[1]);
+function remetPieces(){ // le coup est fini : pour chaque pièce ramassée ou perdue, une autre arrive, au hasard, sur une case normale et vide. Il y en a donc toujours NPIECE
+  var on=portees(),L=[],n=NPIECE,i,c,t,o;
+  for(i=0;i<NF;i++)for(c=0;c<NC;c++){t=tiles[i][c];if(t.gone||t.na)continue;if(t.p)n--;else if(i&&!t.k&&!on[i*NC+c])L.push([i,c])}
+  for(;n>0&&L.length;n--){o=L.splice(Math.floor(grnd()*L.length),1)[0];tiles[o[0]][o[1]].p=1;if(!FFW)pieceVient(o[0],o[1])}
 }
 // un tour commence. ag : 0 un autre joueur, 1 le même relance la roue (il a reconstruit une case), 2 le deuxième tour de « Tour double »
 function tourVar(ag){TU.rel=false;if(ag===1)return;var p=players[turn];
@@ -2060,7 +2089,9 @@ function prendre(p,k,ci){ // la roue part : le consommable présélectionné est
   if(k==="double")TU.db=1;prisFx(p,k);return k;
 }
 function botCons(){ // un bot a envie d'un consommable au hasard : il garde ses crédits jusqu'à pouvoir le payer, puis il en veut un autre (chez l'hôte ou en local)
-  var p=players[turn],k=BOTV[p]||(BOTV[p]=CONS[rnd(CONS.length)]);if(!peutPrendre(p,k))return null;BOTV[p]=null;return k;
+  var p=players[turn],k;
+  if(peutPrendre(p,"slingshot")&&marbles.some(function(m){var r=m.p===p&&!m.arr&&restOn(m);return r&&PRIME[tiles[r[0]][r[1]].k]}))return "slingshot"; // une de ses billes est sur de l'argent ou de l'or : l'occasion est trop belle
+  k=BOTV[p]||(BOTV[p]=CONS[rnd(CONS.length)]);if(!peutPrendre(p,k))return null;BOTV[p]=null;return k;
 }
 function botSpin(){var k=botCons();spin(k,VISE[k]?botCible(k):null)} // le bot tourne la roue
 function botCible(k){ // où un bot pose sa bombe ou son onde, ou tire avec son Slingshot : là où ses billes gagnent le plus, et les autres le moins
@@ -2071,7 +2102,9 @@ function botCible(k){ // où un bot pose sa bombe ou son onde, ou tire avec son 
     L.forEach(function(e){
       if(k!=="onde"){if(Z.some(function(z){return z[0]===e.r[0]&&z[1]===e.r[1]}))s+=e.w*e.v;return} // sa case saute : elle tombe
       var dx=tcx(e.r[0],e.r[1])-x0,dy=ty(e.r[0])-y0;if(dx*dx+dy*dy>ONDR*ONDR)return;
-      var d=e.r[1]+(dx>0?1:-1),n=tiles[e.r[0]][d];s+=n&&!n.na&&n.gone?e.w*.5*fallEV(e.r[0],d,null,null,e.a):e.w*2}); // elle saute à côté : y a-t-il un trou ?
+      var d=e.r[1]+(dx>0?1:-1),n=tiles[e.r[0]][d],t=tiles[e.r[0]][e.r[1]];if(LIMU[t.k]&&t.u+(TU.nc?2:1)>=LIMU[t.k]){s+=e.w*e.v;return} // sa case, déjà trop usée, cassera (un cran au début du coup, un autre avec l'onde) : elle tombe
+      s+=n&&!n.na&&n.gone?e.w*.5*fallEV(e.r[0],d,null,null,e.a):e.w*2}); // elle saute à côté : y a-t-il un trou ?
+    if(k==="slingshot")s+=PRIME[tiles[i][c].k]*combien(players[turn],i,c); // l'argent ou l'or sous ses billes
     if(s>bs){bs=s;best=[i,c]}}
   return best;
 }
@@ -2126,8 +2159,10 @@ function tileAppear(tl,i,c,ab){ // une tuile reconstruite apparaît : elle grand
     ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation=neon?"lighter":"source-over";ctx.fillStyle=g;ctx.fillRect(x-TW,y-TW,TW*2,TW*2);ctx.restore()}
 }
 // la bille du bandeau, celle de la fenêtre de victoire, et le score qui bat quand c'est à nous de jouer
+var BDT=0; // le dernier dessin de la bille du bandeau (elle roule doucement : 30 images par seconde suffisent, même pendant une chute)
 function drawBadges(t){
-  if(players&&!ACTK&&dot.classList.contains("on"))drawBadge(dotc,over&&winKey?winKey:players[turn],t,false,false);var lit=!over&&t>=BLIT&&!!players&&!isBot()&&mine(players[turn])&&(phase==="turn"||phase==="spin"||phase==="wheel"||phase==="pick"||phase==="build"); // ni un bot, ni un joueur sur un autre téléphone
+  if(players&&!ACTK&&t-BDT>=31&&dot.classList.contains("on")){BDT=t;drawBadge(dotc,over&&winKey?winKey:players[turn],t,false,false)}
+  var lit=!over&&t>=BLIT&&!!players&&!isBot()&&mine(players[turn])&&(phase==="turn"||phase==="spin"||phase==="wheel"||phase==="pick"||phase==="build"); // ni un bot, ni un joueur sur un autre téléphone
   if(HCUR&&HCUR.classList.contains("lit")!==lit)HCUR.classList.toggle("lit",lit);var glo=lit&&!!(WDIM||PDIM);if(HCUR&&HCUR.classList.contains("glo")!==glo)HCUR.classList.toggle("glo",glo); // allumée pendant le tour du joueur (dès que l'annonce est presque sortie), éteinte après son coup
   var wv=document.getElementById("wdc");if(wv&&!modal.hidden&&winKey)drawBadge(wv,winKey,t,true,!winLose); // pas de lumière autour de la bille pour une défaite
 }
@@ -2644,7 +2679,7 @@ function netPh(){if(!netHost())return;var s=phase+"|"+turn+"|"+wc;if(s===NET.las
 function okN(v,n){return typeof v==="string"?v.slice(0,n):""} // du texte reçu, coupé à n caractères (autre chose que du texte : rien)
 function lit(t){var d=null;try{d=JSON.parse(t)}catch(e){}return d&&typeof d==="object"?d:{}} // le contenu d'un message
 // un message arrive (t : son contenu, c : sa clé). Pendant qu'on revient, on le garde pour netRejoue
-function netRecu(from,k,t,c){if(!NET||!NET.on)return;if(NET.tamp)NET.tamp.push([c,from,k,t]);else netEv(from,k,lit(t),c)}
+function netRecu(from,k,t,c){if(!NET||!NET.on)return;wake();if(NET.tamp)NET.tamp.push([c,from,k,t]);else netEv(from,k,lit(t),c)}
 function netEv(from,k,d,c){
   var r=netRang(c);if(r&&k==="host")NET.epM=Math.max(NET.epM,r[0]);
   if(from===NET.id){if(r&&k==="host"&&NET.host&&(r[0]>NET.ep||r[1]>NET.sq))ailleurs();return} // nos propres messages nous reviennent : on les ignore
@@ -2992,7 +3027,7 @@ function lsJS(){ // ce qui compte pour la suite, côté jeu (le reste est dans l
     t:tiles.map(function(r){return r.map(function(t){return [t.gone,t.col,t.c&&!t.gone?t.c.handle:-1,t.k,t.u,t.p]})})}; // (TU et les crédits changent aussi entre deux coups, par des messages : voir NET.mine et lsRewind)
 }
 function lsRestore(sn){ // le monde et le jeu reviennent à la photo sn
-  var w=null;try{w=RAPIER.World.restoreSnapshot(sn.w)}catch(e){}if(!w)return false;
+  var w=null;try{w=monde(RAPIER.World.restoreSnapshot(sn.w))}catch(e){}if(!w)return false;
   try{world.free()}catch(e){}world=w;
   ground=world.getRigidBody(ground.handle);
   marbles.forEach(function(m){m.b=world.getRigidBody(m.b.handle);m.c=world.getCollider(m.c.handle)});
@@ -3271,7 +3306,7 @@ function onlineJoin(){
     if(SCR!=="online"){obusy(false);return}return inTime(netOpen(false,code),12000).then(function(){var n=NET;setTimeout(function(){if(NET===n&&NET&&!NET.ok)netBack("La partie ne répond pas. Vérifie le code.")},9000)});
   }).catch(function(){if(e)e.textContent="Connexion impossible. Vérifie internet et réessaie.";netClose();obusy(false)});
 }
-var GAME_VERSION="2.4.1",CHANGELOG=[{"v": "2.4.1", "notes": {"Mode multijoueur": ["Retour possible dans ta partie, même si l’appli s’est fermée", "60 secondes pour revenir avant qu’un bot joue à ta place", "La partie continue même si l’hôte ne revient pas"]}}, {"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Slingshot et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}]; // la version du jeu et ses notes (la plus récente en premier)
+var GAME_VERSION="2.5.0",CHANGELOG=[{"v": "2.5.0", "notes": {"Jeu global": ["Slingshot : l’argent ou l’or sous ta bille te paie", "Onde de choc : elle use les cases qu’elle touche", "Toujours 5 pièces sur le plateau", "Aucune case ne s’use au tout premier tour", "Jeu plus léger : moins de batterie et de chaleur"]}}, {"v": "2.4.1", "notes": {"Mode multijoueur": ["Retour possible dans ta partie, même si l’appli s’est fermée", "60 secondes pour revenir avant qu’un bot joue à ta place", "La partie continue même si l’hôte ne revient pas"]}}, {"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Slingshot et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}]; // la version du jeu et ses notes (la plus récente en premier)
 // ==================== 8. LES MISES À JOUR ====================
 // (Pour publier : GAME_VERSION et CHANGELOG ci-dessus, puis un fichier version.json à côté de game.html : {version, notes, cats, hash :
 // l'empreinte SHA-256 de game.html, chars : sa longueur, sig : la signature de « bizbille », version et hash avec la clé privée}.)
@@ -3398,9 +3433,10 @@ function quiet(){if(HCUR)HCUR.classList.remove("lit","glo");dock.classList.remov
 function cardReset(){clearTimeout(WINT);stopFireworks();card.classList.remove("wincard","cin","cin2");card.style.opacity=""}
 function home(){ // l'accueil : l'image et deux boutons
   if(NET)netClose(NET.host); // une connexion en cours s'arrête
-  SCR="acc";mnOuvre(false);dlgClose();cardReset();pgOff();quiet();modal.hidden=true;homeEl.hidden=false;homeDraw();homeFont();
+  SCR="acc";mnOuvre(false);dlgClose();cardReset();pgOff();quiet();modal.hidden=true;homeEl.hidden=false;document.documentElement.classList.add("acc");homeArt();
 }
-function homeOff(){homeEl.hidden=true;if(ONW)onlineBtnOff()} // parti ailleurs : on oublie le toucher retenu
+function homeOff(){homeEl.hidden=true;document.documentElement.classList.remove("acc");var c=$("#homeart");c.width=c.height=0; // (l'image de l'accueil est grande : on rend sa mémoire, home la redessine au retour)
+  if(ONW)onlineBtnOff()} // parti ailleurs : on oublie le toucher retenu
 // la petite fenêtre par-dessus tout : apparence, questions, messages, mises à jour
 function dlg(html,kind){woodTex();DLGK=kind||"";DLGYES=null;dlgc.innerHTML=html;dlgw.hidden=false}
 function dlgClose(){if(DLGK==="maj2"||DLGK==="retour")return;if(DLGK==="join"&&NET&&!NET.host&&!NET.ok){netClose();obusy(false)} // fermer la fenêtre du code arrête la connexion en cours
@@ -3570,7 +3606,10 @@ function hLight(h,f){return mix(h,"#FFFFFF",f)}
 // une couleur foncée
 function hDark(h,f){return mix(h,"#000000",f)}
 // redessine l'accueil quand sa police est arrivée
-function homeFont(){try{if(document.fonts&&document.fonts.load)document.fonts.load('600 60px "Fredoka"').then(function(){homeDraw()},function(){})}catch(e){}}
+function homeArt(){ // l'image de l'accueil, dessinée une seule fois : dès que sa police est là (presque toujours tout de suite), ou après 150 ms sans elle
+  var F=document.fonts;try{if(F&&F.load){var t=setTimeout(homeDraw,150);F.load('600 60px "Fredoka"').then(function(){clearTimeout(t);homeDraw()},function(){});return}}catch(e){}
+  homeDraw();
+}
 window.addEventListener("resize",function(){if(!homeEl.hidden)homeDraw()});
 // dessine l'image de l'accueil, à la taille de l'écran
 function homeDraw(){
@@ -3689,14 +3728,38 @@ document.addEventListener("pointerdown",wakeMaj,{passive:true});
 // Pour ménager la batterie et les petits téléphones, on ne fait rien pour rien :
 //   · plateau caché (accueil, salon) : pas de dessin ; et sans partie en cours, pas de physique, la boucle dort (8 tours par seconde) ;
 //   · tout est posé (FZ, voir « Le plateau au repos ») : l'image déjà à l'écran reste bonne, on ne la redessine que si quelque chose
-//     change (pace). La bille du bandeau, la roue et les points ont leurs propres éléments et continuent de bouger.
-var SLP=0,IMOK=false,IMW=0,DRT=0,ANT=0; // la boucle dort (minuterie) ; l'image à l'écran est bonne ; son rythme (pace) ; dernier dessin ; une petite animation dure jusqu'à cet instant
+//     change (pace). La bille du bandeau, la roue et les points ont leurs propres éléments et continuent de bouger ;
+//   · et tant que rien ne bouge vite, la boucle entière dort entre deux images (rythme) : 30 par seconde, même sur un écran à 120. Les boucles lentes du CSS
+//     avancent au même pas (boucles) : toute la page change au même instant, et entre deux, ni le processeur ni la carte graphique n'ont rien à faire.
+var SLP=0,RY=0,RYT=0,IMOK=false,IMW=0,DRT=0,ANT=0; // la boucle dort (minuterie) ; combien de temps (rythme) ; quand la dernière image a commencé ; l'image à l'écran est bonne ; son rythme (pace) ; dernier dessin ; une petite animation dure jusqu'à cet instant
 // une image de l'écran, puis la suivante
 function frame(t){
-  try{oneFrame(t)}finally{if(over&&!boardSeen())SLP=setTimeout(wake,120);else requestAnimationFrame(frame)} // un pépin ne doit jamais arrêter la boucle
+  var n=performance.now();if(t-last<RY-2&&n-RYT<RY*.7){requestAnimationFrame(frame);return}RYT=n; // trop tôt (un écran à 120 images par seconde) : la prochaine
+  try{oneFrame(t)}finally{ // un pépin ne doit jamais arrêter la boucle
+    try{RY=rythme(t)}catch(e){RY=0}
+    var d=RY-(performance.now()-n)-4;if(d>8)SLP=setTimeout(leve,d);else requestAnimationFrame(frame)} // (4 ms d'avance : elle retombe sur la bonne image de l'écran, à 60, 90 ou 120 par seconde)
 }
-// la boucle se réveille tout de suite (le plateau va se voir)
-function wake(){if(SLP){clearTimeout(SLP);SLP=0;requestAnimationFrame(frame)}}
+function leve(){SLP=0;requestAnimationFrame(frame)} // la fin de la sieste
+// la boucle se réveille tout de suite : on touche l'écran, une chute ou un effet commence, un message arrive, le plateau va se voir…
+function wake(){RY=0;if(SLP){clearTimeout(SLP);leve()}}
+document.addEventListener("pointerdown",wake,true);
+// Les boucles lentes du CSS dans le bandeau et le deck (le score et la roue qui respirent, leurs lueurs, le petit sac…). Laissées à elles-mêmes, elles feraient refaire tout
+// l'écran 60 ou 120 fois par seconde. On les met donc en pause dès qu'elles partent, et on avance leur heure ici, avec le reste de l'image. (Un vieux navigateur, sans
+// getAnimations, les laisse tourner seules.)
+var BOU=[],BOT=0;
+document.addEventListener("animationstart",function(e){var z=e.target;if(!z.getAnimations||!hud.contains(z)&&!dock.contains(z))return;
+  z.getAnimations({subtree:true}).forEach(function(a){if(a.effect.getTiming().iterations===Infinity&&BOU.indexOf(a)<0)BOU.push(a)})});
+function boucles(t){
+  if(t-BOT<31)return;BOT=t;
+  BOU=BOU.filter(function(a){if(a.playState==="idle")return false;if(a._t0===undefined){a._t0=t-(a.currentTime||0);a.pause()}return true}); // (idle : le style qui la faisait tourner est parti)
+  BOU.forEach(function(a){a.currentTime=t-a._t0}); // (à part : chaque lecture ci-dessus peut demander un calcul des styles, il n'en faut qu'un)
+}
+function rythme(t){ // combien de temps la boucle peut dormir avant la prochaine image (ms) ; 0 : quelque chose bouge vite, on suit l'écran
+  if(over&&!boardSeen())return 120; // l'accueil, le salon
+  if(!FZ||FXL.length||TU.fu||TU.od||phase==="wheel"||CAS&&!CAFIN||NET&&(NET.vite||NET.pin))return 0; // une chute, un effet, la roue, un rattrapage en ligne
+  var w=boardSeen()?pace(t):31;
+  return w<15?0:w<31||over||EML.length||WFX.lvl>.01||ptsBusy()?15:31; // 15 (60 images par seconde au plus) : la main, la lumière de la roue, une bulle, des points qui volent, la victoire
+}
 // le travail d'une image : physique, réseau, dessin
 function oneFrame(t){
   var dt=Math.min(50,t-last||16),seen=boardSeen()&&!(NET&&NET.vite);last=t; // (pendant un long rattrapage, pas de dessin)
@@ -3704,21 +3767,22 @@ function oneFrame(t){
   try{netFrame(t,dt)}catch(e){}
   if(seen){
     if(RSP){RSP=false;resize()}
-    var w=pace(t);if(!IMOK||w!==IMW||t-DRT>=w){draw(t);IMOK=true;IMW=w;DRT=t}
+    var w=pace(t);if(!IMOK||w!==IMW||t-DRT>=w){draw(t);try{pickHand(t)}catch(e){}IMOK=true;IMW=w;DRT=t}
     try{fxDraw(t)}catch(e){}try{deckFrame(t)}catch(e){}try{cadFrame(t)}catch(e){}try{tirFrame(t)}catch(e){}try{emFrame(t)}catch(e){}
-    try{pickHand(t)}catch(e){}try{drawBadges(t)}catch(e){}try{wheelFx(t)}catch(e){}
+    try{boucles(t)}catch(e){}try{drawBadges(t)}catch(e){}try{wheelFx(t)}catch(e){}
   }
   try{fxFrame();hudScores()}catch(e){}
   if(t-WKT>1500){WKT=t;wakeMaj()}
 }
 var TRE=false; // une case tremble
 function pace(t){ // le temps minimum entre deux dessins du plateau (ms) ; 0 : quelque chose bouge, on dessine chaque image
-  if(!FZ||skin==="neon"||t<ANT||flashes.length||SHARDS.length)return 0; // (Black light : ses lasers et ses billes bougent toujours)
+  if(!FZ||t<ANT||flashes.length||SHARDS.length)return 0;
   if(lsOn())for(var i=0;i<marbles.length;i++)if(marbles[i].ex||marbles[i].ey)return 0; // en ligne : une bille glisse encore vers sa place
-  if(TRE)return 33; // une case trop usée tremble
+  if(skin==="neon")return 15; // Black light : ses lasers et ses billes bougent toujours, 60 fois par seconde au plus
+  if(TRE)return 31; // une case trop usée tremble
   if(!over&&(phase==="pick"||phase==="build"))return PKHL>.01?15:31; // la lumière des cases pulse lentement : 30 images par seconde suffisent ; 60 quand la main bouge (même sur un écran à 120)
   if(HAB[skin]&&HAB[skin].pas&&!RM&&WFX.lvl<.01)return HAB[skin].pas; // (les ampoules de la fête foraine courent autour du cadre, les biseaux du vitrail scintillent)
-  return WFX.lvl<.01?1000:WDIM&&WFX.lvl>.98?HAB[skin]&&!RM?Math.min(48,HAB[skin].pas):48:0; // rien ne bouge (une image par seconde, par prudence) ; ou la lumière autour de la roue, qui pulse lentement
+  return WFX.lvl<.01?1000:WDIM&&WFX.lvl>.98?HAB[skin]&&!RM?Math.min(48,HAB[skin].pas):48:15; // rien ne bouge (une image par seconde, par prudence) ; ou la lumière autour de la roue, qui pulse lentement (ou qui s'allume)
 }
 document.addEventListener("visibilitychange",function(){IMOK=false}); // au retour dans le jeu : on redessine
 cv.addEventListener("contextrestored",function(){RSW=0;FOI=null;BIM={};VIT.length=0;DAL={};resize()}); // la carte graphique avait oublié nos images : on les refait toutes
@@ -4591,7 +4655,7 @@ function etoileFoire(x,kind,m,R,path){ // une pièce du feu d'artifice : une ét
 }
 HAB.foraine={page:function(){SPX=dpr*scl||1;foireFond();[[0,1],[1,1],[1,-1],[2,1],[2,-1]].forEach(function(q){enseigneImage(q[0],q[1])})}, // le fond et les enseignes se préparent d'avance, pendant qu'on est au salon
   son:function(k,v,r,i){if(k!=="brass"||i==null)return false;var f=noteDe(i,784);tone(f,.2,v*.55,"triangle");tone(f*3.98,.05,v*.12,"sine");nclick(v*.55,2700,.009);return true}, // une boîte à musique
-  sonCasse:sonPetard,coin:3.4,vie:ENSD,pas:33,bille:bonbonSprites,tuile:petard,coins:1,bout:mecheFinit,decor:function(t){var jeu=ctx.canvas===cv;if(jeu)bumpersVont();ampoulesVont(t);if(jeu)mechesVont()}, // (pas dans l'image du menu)
+  sonCasse:sonPetard,coin:3.4,vie:ENSD,pas:31,bille:bonbonSprites,tuile:petard,coins:1,bout:mecheFinit,decor:function(t){var jeu=ctx.canvas===cv;if(jeu)bumpersVont();ampoulesVont(t);if(jeu)mechesVont()}, // (pas dans l'image du menu)
   arriere:function(t){var F=foireFond();ctx.drawImage(F.ciel,F.x,F.y);ctx.setTransform(SPX,0,0,SPX,dpr*ox,dpr*oy);roueVa(ctx,F,t||last);ctx.setTransform(1,0,0,1,0,0)},
   menu:function(x,z){cielFoire(x);x.save();x.translate(212,498);x.scale(.31,.31);x.translate(-GRX,-GRY);roueVa(x,roueImages(z*.31),AMPT);pattes(x,0,0,FER,1);x.restore()}, // (dans l'image du menu : la roue au complet, plus petite)
   choc:function(f,age,v){if(ctx.canvas!==cv)enseigneVa(bumpOu(bb(v)),f,{a:0})}, // (dans le jeu, bumpersVont s'en occupe ; ici, seulement pour l'image du menu)
@@ -5136,7 +5200,7 @@ function trail(m,q){
 // toutes les billes : ombres, traînées, puis corps
 function drawMarbles(){
   var n=marbles.length,i,m,q,s;
-  for(i=0;i<n;i++){m=marbles[i];q=P(m.b);if(m.ex||m.ey){q.x+=m.ex;q.y+=m.ey}mq[i]=q} // (ex, ey : en ligne, glissement après un rattrapage)
+  for(i=0;i<n;i++){m=marbles[i];q=mq[i]=P(m.b,mq[i]);if(m.ex||m.ey){q.x+=m.ex;q.y+=m.ey}} // (ex, ey : en ligne, glissement après un rattrapage)
   // 1) ombres teintées (ou lueurs en néon) sous toutes les billes
   if(SKINS[skin].glow)ctx.globalCompositeOperation="lighter";
   for(i=0;i<n;i++){s=SPR[marbles[i].p];q=mq[i];if(s.orb)ctx.globalAlpha=.88+.12*Math.sin(last/260+i*2.1);ctx.drawImage(s.sh,q.x-28,q.y-28,56,56)}
@@ -5676,7 +5740,7 @@ function billeOr(m,q){ // sur le plateau
   if(sq<700){var dd=.2*m._sq.s*Math.exp(-sq/150)*Math.cos(sq/36);ctx.rotate(m._sq.a);ctx.scale(1-dd,1+dd*.9);ctx.rotate(-m._sq.a)} // (gelée : elle tremble aussi)
   ctx.drawImage(o.f,-20,-20,40,40);ctx.rotate(m.b.rotation());ctx.drawImage(o.t,-20,-20,40,40);ctx.restore();
 }
-function haloOr(x,t,m,mv){ // autour d'elle, sur la toile des effets (mv : une chute est en cours) ; rend le rectangle dessiné
+function haloOr(x,t,m,mv){ // autour d'elle, sur la toile des effets (mv : une chute est en cours)
   var q=P(m.b),X=q.x+(m.ex||0),Y=q.y+(m.ey||0),b=RM?.6:.5+.5*osc(t,1500,m.i*.21),neon=skin==="neon",c=skin==="gelee"||skin==="bois"?"245,158,0":"255,200,40",g,i,z,a,n;
   if(mv&&!RM){var L=m._ot||(m._ot=[]);L.push([X,Y]);if(L.length>11)L.shift(); // sa traînée
     x.save();x.beginPath();x.rect(X-600,Y-600,1200,1200);x.arc(X,Y,14.5,0,6.2832,true);x.clip(); // (derrière elle, pas par-dessus)
@@ -5687,7 +5751,6 @@ function haloOr(x,t,m,mv){ // autour d'elle, sur la toile des effets (mv : une c
   if(!mv||RM){x.save();x.rotate(RM?0:t/2300+m.i);x.fillStyle="rgba("+c+",.8)";for(i=0;i<8;i++){x.rotate(.7854);n=i%2?23:27+2*b;x.beginPath();x.moveTo(16.5,-1.9);x.lineTo(n,0);x.lineTo(16.5,1.9);x.closePath();x.fill()}x.restore()}
   x.restore();
   if(!RM)for(i=0;i<2;i++){z=t/950+i*.5+m.i*.37;n=Math.floor(z);z-=n;if(z>.62)continue;a=n*2.4+i*2+m.i;eclat4(x,X+Math.cos(a)*(11+n%3*4),Y+Math.sin(a)*(11+n%3*4),8.5*Math.sin(z/.62*3.1416))}
-  return [X-34,Y-34,68,68];
 }
 function orVol(j){ // la roue part : le personnage saute de la zone du score sur la bille choisie, et elle devient en or
   var m=marbles[j],o=platPt(dot),D=RM?1:640,id=FXID;if(!m)return;m._or=last+D;
@@ -5727,31 +5790,28 @@ function piecePos(t,i,c,tl){ // où est la pièce de la case (i, c) à l'instant
 
 // ---------- La toile des effets (par-dessus le plateau) ----------
 // Les pièces, les personnages, la fumée, les éclats… sont dessinés sur leur propre toile (#cx), en unités du plateau. Le plateau posé n'est donc pas
-// redessiné pour eux. Quand il n'y a que des pièces, des cases visées et des billes en or posées, on n'efface que leur place, 30 fois par seconde ;
-// sinon toute la toile, à chaque image (30 fois par seconde aussi pendant qu'un joueur vise).
+// redessiné pour eux. Quand il n'y a que des pièces, des cases visées et des billes en or posées, 30 fois par seconde suffisent ; sinon, à chaque image.
+// On efface toujours la toile d'un seul coup : pour une carte graphique, c'est gratuit, alors que garder un morceau de l'image l'oblige à la recopier en entier.
 // FXL : les effets en cours {t0, d : durée (ms), f(x, u de 0 à 1, âge)} ; effet() en ajoute un.
-var FXC=$("#cx"),FXK=FXC.getContext("2d"),FXD=1,FXL=[],FXT=0,FXR=[],FXP=false;
-function effet(d,f,dl){if(FXL.length>70)FXL.shift();FXL.push({t0:last+(dl||0),d:d,f:f})} // ajoute un effet (dl : dans combien de ms il commence) ; 70 au plus
-function fxTaille(){FXD=Math.min(2,dpr);FXC.width=Math.round(mn.clientWidth*FXD);FXC.height=Math.round(mn.clientHeight*FXD);FXR=[];FXP=true} // (au plus 2 pixels par point : bien assez pour ce qui bouge)
+var FXC=$("#cx"),FXK=FXC.getContext("2d"),FXD=1,FXL=[],FXT=0,FXP=false,FXE=true; // FXP : la dernière image avait des effets (la suivante n'attend pas) ; FXE : la toile est vide
+function effet(d,f,dl){wake();if(FXL.length>70)FXL.shift();FXL.push({t0:last+(dl||0),d:d,f:f})} // ajoute un effet (dl : dans combien de ms il commence) ; 70 au plus
+function fxTaille(){FXD=Math.min(2,dpr);FXC.width=Math.round(mn.clientWidth*FXD);FXC.height=Math.round(mn.clientHeight*FXD);FXP=FXE=true} // (au plus 2 pixels par point : bien assez pour ce qui bouge)
 function fxVide(){FXL=[]} // nouvelle manche, ou retour en arrière en ligne : plus aucun effet en cours
-function fxDraw(t){ // à chaque image : les pièces, puis les effets en cours, sur leur toile (seulement là où quelque chose a bougé)
+function fxDraw(t){ // à chaque image : les pièces, puis les effets en cours, sur leur toile
   var x=FXK,mv=!!TU.or&&!!marbles&&phase==="sim"&&!POSE,vif=!!(FXL.length||TU.fu||TU.od||mv),big=vif||!!VISO,L=[],V,G,i,c,tl,k=FXD*scl;if(!vif&&(!FXP||VISO)&&t-FXT<(RM&&!VISO?1000:31))return; // rien que des pièces qui tournent, ou des cases à viser qui clignotent : 30 images par seconde
   if(tiles)for(i=1;i<NF;i++)for(c=0;c<NC;c++){tl=tiles[i][c];if(tl.p&&!tl.gone)L.push(piecePos(t,i,c,tl))}
-  V=visees();G=TU.or&&marbles?marbles.filter(orVue):[];if(!big&&!L.length&&!V.length&&!G.length){if(FXP||FXR.length){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,FXC.width,FXC.height);FXP=false;FXR=[]}return}
-  FXT=t;
-  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation="source-over";
-  if(big||FXP)x.clearRect(0,0,FXC.width,FXC.height);else FXR.forEach(function(r){x.clearRect(r[0],r[1],r[2],r[3])});
-  FXP=big;FXR=[];
+  V=visees();G=TU.or&&marbles?marbles.filter(orVue):[];
+  FXT=t;FXP=big;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation="source-over";
+  if(!FXE)x.clearRect(0,0,FXC.width,FXC.height);
+  FXE=!big&&!L.length&&!V.length&&!G.length;if(FXE)return;
   x.setTransform(k,0,0,k,FXD*ox,FXD*oy);
-  var X0p=FXD*ox,Y0p=FXD*oy;
   L.forEach(function(p){
     var y0=p.y+p.h+PIH,o=Math.max(0,1-p.h/60),z=((t/2300+(p.ph||0))%1)*2300,q=skin==="neon"?"rgba(255,80,180,":"rgba(20,5,50,";
     if(o>0)ovale(x,p.x,y0-.6,13*(.55+.45*o),2.2,q+(.34*o).toFixed(3)+")"); // son ombre sur la case
     pieceDes(x,p.x,p.y,p.a);
-    if(z<440&&!RM){var j=Math.floor(t/2300+(p.ph||0))%3,sx=[-8,9,2][j],sy=[-8,-3,8][j];eclat4(x,p.x+sx,p.y+sy,7.5*Math.sin(z/440*3.1416))} // un scintillement
-    FXR.push([Math.floor(X0p+(p.x-25)*k),Math.floor(Y0p+(p.y-25)*k),Math.ceil(50*k)+2,Math.ceil(Math.max(50,y0-p.y+30)*k)+2])});
+    if(z<440&&!RM){var j=Math.floor(t/2300+(p.ph||0))%3,sx=[-8,9,2][j],sy=[-8,-3,8][j];eclat4(x,p.x+sx,p.y+sy,7.5*Math.sin(z/440*3.1416))}}); // un scintillement
   if(VISO){if(VISE[ARMS[VISO]]===3)viseBilles(x,t);else viseCases(x,t)}
-  G.map(function(m){return haloOr(x,t,m,mv)}).concat(V.map(function(e){return e.k==="billeor"?viseBille(x,t,e):viseDes(x,t,e)})).forEach(function(r){FXR.push([Math.floor(X0p+r[0]*k)-2,Math.floor(Y0p+r[1]*k)-2,Math.ceil(r[2]*k)+4,Math.ceil(r[3]*k)+4])});
+  G.forEach(function(m){haloOr(x,t,m,mv)});V.forEach(function(e){if(e.k==="billeor")viseBille(x,t,e);else viseDes(x,t,e)});
   if(!big)return;
   if(TU.od)ondeDes(x);
   if(TU.fu)arriveeDes(x,t);
@@ -5797,8 +5857,8 @@ function casseFx(i,c,how){ // une case s'en va : le bruit, et ce qui va avec (le
 }
 // l'usure : quand la roue part, chaque case qui porte une bille se fissure (le vrai compte se fait au coup : voir coup)
 function roueFx(quick){
-  if(!tiles)return;var on=portees(),n=0,j;for(j in on){var t=tiles[Math.floor(j/NC)][j%NC];if(LIMU[t.k]){t._v=1;n++}}
-  if(n&&!quick)sfxFissure(n);
+  if(!tiles||!TU.nc)return;var on=portees(),n=0,j;for(j in on){var t=tiles[Math.floor(j/NC)][j%NC];if(LIMU[t.k]){t._v=1;n++}}
+  if(n){IMOK=false;if(!quick)sfxFissure(n)} // (le plateau était peut-être figé : ses fissures se voient en même temps qu'on les entend)
 }
 function roueStop(){ // la roue s'arrête : le deck se range ; si c'est sur un arc-en-ciel, tout s'illumine
   deckStop();
@@ -5859,7 +5919,7 @@ var MCHT=0;
 function gros(x,X,Y,u){x.save();x.globalAlpha=(1-u)*.9;rond(x,X,Y,26+60*u,"#FFFFFF");x.restore()} // un disque blanc qui grandit et s'efface : le personnage se transforme
 function agitFx(f,r){ // le consommable fait son effet
   var X=tcx(f.i,f.c),Y=ty(f.i)+TH/2;volFin();
-  if(f.k==="onde"){sfxOnde();secoue(7,320);anneau(X,Y,120,14,"#FFFFFF",300);mot(X,Y-70,"BOING !",{s:44,c:"#4FE8F5",b:"#063A52"})}
+  if(f.k==="onde"){sfxOnde();sfxFissure(4);secoue(7,320);anneau(X,Y,120,14,"#FFFFFF",300);mot(X,Y-70,"BOING !",{s:44,c:"#4FE8F5",b:"#063A52"})}
   else if(f.k==="slingshot"){ // CLAC !
     sfxClac();secoue(9,260);setTimeout(tirMaj,420); // (puis le Slingshot rend sa place à la bille, dans la zone du score)
     effet(300,function(x,u){var s=u<.35?rebond(u/.35):1;x.globalAlpha=u>.5?(1-u)/.5:1;x.translate(X,Y);x.rotate(.3);etoileP(x,0,0,62*s,.45,10);x.lineWidth=9;x.lineJoin="round";x.strokeStyle=TRAIT;x.stroke();x.fillStyle="#FFFFFF";x.fill()});
@@ -5952,7 +6012,7 @@ function pieceVol(X,Y,p,q){ // de la case aux crédits du joueur q ; p : à qui 
 // · Le deck : une planche avec les émotes et les consommables. Rangé (.df), il n'en dépasse que son onglet (#dkt), translucide. On le touche : la planche sort de
 //   derrière la barre de gauche du cadre (.do) ; on le retouche : elle y retourne. À n'importe quel moment, pendant le tour des autres aussi.
 // Toucher le plateau range les deux (pas la roue qui attend qu'on la tourne) ; quand on doit choisir une case, tout se range.
-var WWZ=$("#wwz"),DKP=$("#dkp"),DKT=$("#dkt"),DKD="",RO=false,DKO=false,RGX=0,RGY=0,RGR=0,RGK=.9; // DKD : la forme du deck ; RO : la roue est ouverte ; DKO : le deck est ouvert ; la roue rangée : son centre et son rayon, en unités du plateau, et sa taille (1 : comme ouverte)
+var WWZ=$("#wwz"),DKR=$("#dkr"),DKP=$("#dkp"),DKT=$("#dkt"),DKD="",RO=false,DKO=false,RGX=0,RGY=0,RGR=0,RGK=.9; // DKD : la forme du deck ; RO : la roue est ouverte ; DKO : le deck est ouvert ; la roue rangée : son centre et son rayon, en unités du plateau, et sa taille (1 : comme ouverte)
 function deckPlace(){WSP=null; // leur zone (entre le dernier étage et la barre du bas du cadre) et la taille de la roue, à l'échelle du plateau
   var y=ty(NF-1)+TH+4,b=PB-2,k=Math.max(.66,Math.min(1.5,scl*1.78)),D=X0+CW*NC,s=dock.style; // D : le bord intérieur du cadre
   s.left=(mn.offsetLeft+ox+(X0-8)*scl)+"px";s.top=(mn.offsetTop+oy+y*scl)+"px";s.width=((CW*NC+16)*scl)+"px";s.height=((b-y)*scl)+"px";
@@ -5967,7 +6027,7 @@ function deckForme(){ // le contour de la planche et de son onglet, d'une seule 
   if(d===DKD)return;DKD=d;dock.style.setProperty("--fo",'path("'+d+'")');$("#dkc path").setAttribute("d",d);
 }
 function roueOuvre(on,main){ // ouvre ou range la roue (main : c'est le joueur qui le demande, on l'entend)
-  on=!!on&&!!players&&!over;if(on===RO)return;RO=on;WSP=null;dock.classList.toggle("ro",on);dock.classList.toggle("rf",!on);if(main)sfxTiroir(on)}
+  on=!!on&&!!players&&!over;if(on===RO)return;RO=on;WSP=null;if(!on)DKR.style.clipPath="";dock.classList.toggle("ro",on);dock.classList.toggle("rf",!on);if(main)sfxTiroir(on)}
 function deckOuvre(on,main){ // ouvre ou range le deck
   on=!!on&&!!players&&!over;if(on===DKO)return;DKO=on;deckForme();dock.classList.toggle("do",on);dock.classList.toggle("df",!on);
   DKT.setAttribute("aria-expanded",String(on));DKT.setAttribute("aria-label",on?"Ranger le deck":"Ouvrir le deck : émotes et consommables");if(main)sfxTiroir(on);if(!on&&TIRO)tirOuvre(false);
@@ -5987,7 +6047,7 @@ if(window.ResizeObserver)new ResizeObserver(deckForme).observe(DKP); // la planc
 DKT.addEventListener("click",function(){deckOuvre(!DKO,true)});
 WWZ.addEventListener("click",function(){ // la roue, quand elle n'attend pas qu'on la tourne : on peut l'ouvrir pour la regarder, et la ranger (pas pendant que je la fais tourner)
   if(RO&&(!spinBtn.disabled||phase==="wheel"&&!isBot()&&mine(players[turn])))return;roueOuvre(!RO,true)});
-WWZ.addEventListener("transitionend",function(){WSP=null});
+WWZ.addEventListener("transitionend",function(){WSP=null;if(RO)DKR.style.clipPath="none"}); // (ouverte pour de bon : plus rien à couper, la carte graphique la dessine directement)
 document.addEventListener("pointerdown",function(e){ // toucher ailleurs : le tiroir des consommables se referme ; toucher le plateau : le deck et la roue se rangent
   if(e.target.closest&&e.target.closest("#tir,#dock"))return;if(TIRO)tirOuvre(false);if(e.target!==cv)return;
   if(DKO)deckOuvre(false,true);if(RO&&spinBtn.disabled&&phase!=="wheel")roueOuvre(false,true)});
@@ -6064,9 +6124,10 @@ function cadDessin(a,f,k,fin){ // a : de combien les couleurs ont tourné (degr�
   else{if(g)trait("#FFFFFF",al*b,2.8,reste);if(c)trait("#FFFFFF",b,2.8,pris)}
   if(CAR>.01){if(g)cadAnneau(x,g,al,n);if(c)cadAnneau(x,c,1,n)}
 }
+function cadVide(){if(!CAD.classList.contains("on"))CAD.width=CAD.height=0} // éteint pour de bon : sa toile, la plus grande de toutes, ne garde plus de mémoire
 function cadFrame(t){ // à chaque image : seulement quand la lumière change
   var v=over||PG?0:phase==="wheel"?1:(phase==="pick"||phase==="build")&&wc?2:0,n=RO?0:v===1?1:.5,b=CAR!==n; // n : l'anneau, éteint quand la roue est ouverte, translucide comme elle quand elle est rangée
-  if(v!==CAS){if(CAS<1)CAR=n;CAS=v;CAT=t;CAFIN=false;CAD.classList.toggle("on",!!v);CAD.classList.toggle("fixe",v===2);if(v===1)CAD0=Math.max(300,parseFloat(getComputedStyle(wheel).transitionDuration)*1000||1500);if(!v)cadPochoir(Math.min(2,dpr))} // (éteint : on a le temps de préparer le pochoir du prochain tour)
+  if(v!==CAS){if(CAS<1)CAR=n;CAS=v;CAT=t;CAFIN=false;CAD.classList.toggle("on",!!v);CAD.classList.toggle("fixe",v===2);if(v===1)CAD0=Math.max(300,parseFloat(getComputedStyle(wheel).transitionDuration)*1000||1500);if(!v){cadPochoir(Math.min(2,dpr));setTimeout(cadVide,600)}} // (éteint : on a le temps de préparer le pochoir du prochain tour)
   if(!v||CAFIN&&!b||t-CADT<23)return;CADT=t; // (40 images par seconde suffisent)
   if(CAR!==n)CAR=RM||Math.abs(n-CAR)<.07?n:CAR+(n>CAR?.07:-.07);
   if(v===1){var u=Math.min(1,(t-CAT)/CAD0);cadDessin(rot-Math.pow(1-u,3.4)*600,0,"");return}
@@ -6081,8 +6142,8 @@ function cadFrame(t){ // à chaque image : seulement quand la lumière change
 // d'idée tant qu'on veut (retoucher la même carte : plus rien) : il n'est confirmé, et payé, que quand on touche la roue (prendre). À son tour, il prend la
 // place de la bille dans la zone du score (#actc), et c'est de là qu'il part.
 var SAC=$("#sac"),SACC=$("#sacc"),SACT=0,TIR=$("#tir"),ACTC=$("#actc"),TIRO=false,TIRK=null,TIRM="",TIRT=0,TIRC={},ACTT=0;
-var CN={billeor:["Bille d’or","Choisis une de tes billes, sa prochaine chute rapporte "+ORX+" fois plus de points.","Choisis une de tes billes"],bombe:["Bombe","Pose-la sur une case, elle explosera avec ses voisines.","Pose ta bombe sur une case"],onde:["Onde de choc","Pose-la sur une case, les billes autour sauteront.","Pose ton onde sur une case"],
-  slingshot:["Slingshot","Vise une case, ton tir précis la fera voler en éclats.","Vise une case"],plomb:["Bille de plomb","Ta bille la plus haute pèse une tonne et casse tout jusqu’à l’arrivée."],
+var CN={billeor:["Bille d’or","Choisis une de tes billes, sa prochaine chute rapporte "+ORX+" fois plus de points.","Choisis une de tes billes"],bombe:["Bombe","Pose-la sur une case, elle explosera avec ses voisines.","Pose ta bombe sur une case"],onde:["Onde de choc","Pose-la sur une case, les billes autour sauteront et les cases s’useront.","Pose ton onde sur une case"],
+  slingshot:["Slingshot","Ton tir précis casse la case visée. Argent ou or sous ta bille : tu gagnes sa valeur.","Vise une case"],plomb:["Bille de plomb","Ta bille la plus haute pèse une tonne et casse tout jusqu’à l’arrivée."],
   double:["Tour double","Tu joues deux tours de suite."],pickpocket:["Pickpocket","Vole les points des autres billes et leurs cases argent ou or, jusqu’à son premier vol ou ton prochain tour."]},CNC={onde:"Onde",plomb:"Plomb",double:"Double"}; // nom, explication, consigne pour viser ; les noms courts des cartes
 function crDe(p){return Math.max(0,(MT.cr[p]||0)-(PCV[p]||0))} // les crédits à montrer
 function crPt(p){var e=document.querySelector('#pl .pc[data-k="'+p+'"] .cr .hx');if(!e)return null;var r=e.getBoundingClientRect();return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null} // où sont, à l'écran, les crédits du joueur p
@@ -6150,7 +6211,7 @@ var PURL={};function persoUrl(k){if(!PURL[k]){var c=document.createElement("canv
 function tirFrame(t){ // les personnages du tiroir, du bouton et du score bougent (30 images par seconde au plus), seulement quand on les voit
   if(ACTK&&t-ACTT>31){ACTT=t;var tf=ACTK==="slingshot"&&TU.fu;persoToile(ACTC,ACTK,t,tf?"agit":RM?"repos":"pret",.29,tf?1-TU.fu.n/MECHE.slingshot:0)}
   if(VISO&&t-VISW>31){VISW=t;persoToile(VISC,ARMS[VISO],t,RM?"repos":"pret",.3)}
-  if(!SAC.classList.contains("non")&&!TIRO&&t-SACT>(!DKO?1500:48)){SACT=t;var p=tirQui(),k=ARMS[p];persoToile(SACC,k||"sac",RM?900:t,k&&players[turn]===p&&!RM?"pret":"repos",.3)} // (presque jamais quand le deck est rangé)
+  if(!SAC.classList.contains("non")&&!TIRO&&t-SACT>(!DKO?1500:31)){SACT=t;var p=tirQui(),k=ARMS[p];persoToile(SACC,k||"sac",RM?900:t,k&&players[turn]===p&&!RM?"pret":"repos",.3)} // (presque jamais quand le deck est rangé)
   if(TIRO&&t-TIRT>31){TIRT=t;var a=ARMS[tirQui()];CONS.forEach(function(k,i){persoToile(TIRC[k],k,RM?700:t+i*730,a===k?"pret":"repos",.31)})}
 }
 SAC.addEventListener("click",function(){tirOuvre(!TIRO)});
@@ -6194,8 +6255,8 @@ function visees(){ // les cases visées à montrer : celle du tour, puis celle q
   return L;
 }
 function caseTour(x,i,c,w,cl,plein){tz(x,tcx(i,c)-TW/2,ty(i),3,8);if(plein){var a=x.globalAlpha;x.globalAlpha=a*.5;x.fillStyle=cl;x.fill();x.globalAlpha=a}x.lineWidth=w;x.strokeStyle=cl;x.stroke()} // le contour d'une case
-function viseDes(x,t,e){ // une case visée : ce qui sera touché, puis le personnage accroché dessous, ou la cible collée dessus ; rend le rectangle dessiné (en unités du plateau)
-  var X=tcx(e.i,e.c),Y=ty(e.i),s=.5+.5*Math.sin(t/300),d=dejaPose(e.k,[e.i,e.c]),u=d&&!RM?Math.min(1,(t-POSF.t0)/(e.k==="slingshot"?230:430)):1,z=e.k==="onde"?ONDR+4:e.k==="bombe"?172:48;
+function viseDes(x,t,e){ // une case visée : ce qui sera touché, puis le personnage accroché dessous, ou la cible collée dessus
+  var X=tcx(e.i,e.c),Y=ty(e.i),s=.5+.5*Math.sin(t/300),d=dejaPose(e.k,[e.i,e.c]),u=d&&!RM?Math.min(1,(t-POSF.t0)/(e.k==="slingshot"?230:430)):1;
   if(e.k==="slingshot"){var g=u<1?2.6-1.6*doux(u):1+.05*osc(t,1100);x.save();x.translate(X,Y+TH/2);x.scale(g,g);x.rotate((1-u)*.7);x.globalAlpha=Math.min(1,.2+u);
     [[15.5,TRAIT],[13.6,"#E11D2E"],[9.9,"#FFFFFF"],[6.3,"#E11D2E"],[2.7,"#FFFFFF"]].forEach(function(r){rond(x,0,0,r[0],r[1])});x.restore()}
   else{
@@ -6209,7 +6270,6 @@ function viseDes(x,t,e){ // une case visée : ce qui sera touché, puis le perso
       for(var j=-1;j<2;j+=2){trait(x,5.4,TRAIT,[X+j*VR*.5,by-VR*.55,X+j*VR*.72,Y+TH-1]);trait(x,2.6,e.k==="bombe"?"#7A83A8":"#12B5C9",[X+j*VR*.5,by-VR*.55,X+j*VR*.72,Y+TH-1])} // ses petits bras tiennent la case
       x.save();x.translate(X,by);perso(x,e.k,VR,RM?700:t,"repos",0);x.restore()}
   }
-  return [X-z,Y-z,2*z,2*z+30];
 }
 function viseCases(x,t){ // pendant qu'on vise : toutes les cases qu'on peut toucher clignotent
   var i,c,cl=skin==="gelee"?"#C2185B":skin==="bois"?"#1D4B55":"#FFFFFF";
@@ -6220,11 +6280,10 @@ function viseBilles(x,t){ // Bille d'or : les billes qu'on peut choisir battent 
   marbles.forEach(function(m){if(!okBille(VISO,[m.i,0]))return;var q=P(m.b),b=RM?.5:.5+.5*Math.sin(t/190),r=18+6*b;x.globalAlpha=1;
     x.lineWidth=7.5;x.strokeStyle="rgba(60,24,0,.55)";x.beginPath();x.arc(q.x,q.y,r,0,6.2832);x.stroke();x.lineWidth=4.2;x.strokeStyle="#FFD23F";x.beginPath();x.arc(q.x,q.y,r,0,6.2832);x.stroke()});
 }
-function viseBille(x,t,e){ // celle qu'on a choisie : une couronne au-dessus, et un anneau qui tourne ; rend le rectangle dessiné
+function viseBille(x,t,e){ // celle qu'on a choisie : une couronne au-dessus, et un anneau qui tourne
   var m=marbles[e.i],q=P(m.b),d=dejaPose(e.k,[e.i,0]),u=d&&!RM?Math.min(1,(t-POSF.t0)/320):1,g=u<1?.3+.7*rebond(u):1,y=RM?0:2.4*osc(t,1100);
   x.save();x.translate(q.x,q.y);x.save();x.rotate(RM?0:t/900);x.setLineDash([7.2,5.4]);x.lineCap="butt";[[6.4,"rgba(60,24,0,.6)"],[3.6,"#FFD23F"]].forEach(function(s){x.lineWidth=s[0];x.strokeStyle=s[1];x.beginPath();x.arc(0,0,20,0,6.2832);x.stroke()});x.restore();
   x.translate(0,-RAD-6+y-26*(1-u));x.scale(g,g);couronne(x,25);x.restore();
-  return [q.x-28,q.y-66,56,94];
 }
 VISN.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#visx"))viseAnnule(VISO)});
 
