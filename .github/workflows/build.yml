@@ -7,10 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 9 * * 1' # chaque lundi : GitHub garde la clé de signature en mémoire (sinon il l'oublie après 7 jours)
+    - cron: '17 9 * * *' # chaque jour : GitHub oublie la clé de signature si rien ne la lit pendant 7 jours, et ses réveils peuvent partir avec des heures de retard
 permissions: {} # aucun droit par défaut : chaque travail demande seulement ceux dont il a besoin
 concurrency:
-  group: bizbille
+  group: ${{ github.event_name == 'schedule' && 'bizbille-cle' || 'bizbille' }} # à part : le réveil de la clé n'arrête jamais une publication
   cancel-in-progress: true
 jobs:
   garder-la-cle:
