@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- le violet de l'accueil : l'écran de démarrage, et ce qu'on voit avant que le jeu soit dessiné -->
+    <color name="fond">#6C3CF0</color>
+</resources>
