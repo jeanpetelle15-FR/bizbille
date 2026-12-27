@@ -12,9 +12,10 @@ Le dossier `www/` contient le jeu ; `android/` l'application Android (Capacitor)
 
 ## Pour les programmeurs
 
-- Tout le jeu est dans `www/game.html` (HTML, CSS et un seul script, sans étape de compilation). Le plan du code, les variables à connaître et
+- Tout le jeu est dans `www/game.html` (HTML, CSS et un seul script). Ce fichier est fabriqué : il met bout à bout les vraies sources, qui seront bientôt rangées ici aussi.
+  Un changement fait à la main dans `www/` serait effacé à la version suivante. Le plan du code, les variables à connaître et
   « comment faire… » (changer une règle, ajouter un consommable, une apparence, un message en ligne) sont écrits en tête du script.
-- `www/index.html` est le lanceur : il démarre toujours la version signée la plus récente. `www/version.json` contient la version, ses notes,
+- `www/index.html` est le lanceur : il démarre la version signée la plus récente qui marche, et revient tout seul à celle d'avant si une mise à jour ne démarre pas. `www/version.json` contient la version, ses notes,
   l'empreinte de `game.html` et sa signature ; un jeu modifié sans la clé privée est refusé par l'application.
 - Les règles (cases spéciales, pièces, bonus d'impact, consommables, prix) sont dans la partie 5 bis du script.
 - En ligne, chaque téléphone calcule la même partie : rien, dans les règles, ne doit dépendre de l'heure, de l'écran ou de `Math.random`, et tout ce
