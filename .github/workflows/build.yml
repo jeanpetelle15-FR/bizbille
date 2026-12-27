@@ -46,6 +46,8 @@ jobs:
       - id: ver
         run: |
           echo "v=$(node -p "require('./www/version.json').version")" >> "$GITHUB_OUTPUT"
+      # rien n'est fabriqué ni publié si www/ n'est pas bien signé (outils/mkapp.py)
+      - run: node outils/verifie-www.js www
       - run: npx cap sync android
       # La clé qui signe l'application n'est jamais dans le dépôt (il est public) : GitHub la crée à la première fabrication
       # et la garde dans son cache privé, pour que chaque nouvelle version s'installe par-dessus l'ancienne.
@@ -75,6 +77,7 @@ jobs:
         working-directory: android
         env:
           BZ_VERSION_CODE: ${{ github.run_number }}
+          BZ_VERSION_NAME: ${{ steps.ver.outputs.v }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
       # la clé a fini de servir : on l'efface ici, elle reste seulement dans le cache privé
       - run: rm -f android/app/bizbille.keystore android/keystore.properties
@@ -107,6 +110,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - run: node outils/verifie-www.js www
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

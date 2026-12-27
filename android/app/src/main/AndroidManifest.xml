@@ -30,4 +30,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- navigator.vibrate, dans la WebView, ne fait rien sans elle. Accordée à l'installation, rien n'est demandé au joueur -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

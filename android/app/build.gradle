@@ -13,7 +13,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((System.getenv("BZ_VERSION_CODE") ?: "1") as Integer)
-        versionName "1." + (System.getenv("BZ_VERSION_CODE") ?: "0")
+        versionName System.getenv("BZ_VERSION_NAME") ?: "essai" // le numéro du jeu fourni avec l'appli (www/version.json) ; versionCode, lui, monte à chaque fabrication
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
