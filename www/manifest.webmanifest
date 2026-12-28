@@ -7,8 +7,11 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#24505A",
- "theme_color": "#24505A",
+ "background_color": "#6C3CF0",
+ "theme_color": "#6C3CF0",
+ "categories": [
+  "games"
+ ],
  "icons": [
   {
    "src": "icons/icon-192.png",
@@ -27,6 +30,12 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
+  },
+  {
+   "src": "icons/mono-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "monochrome"
   }
  ]
 }

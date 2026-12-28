@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://jeanpetelle15-fr.github.io https://*.firebaseio.com wss://*.firebaseio.com; frame-src 'self' https://*.firebaseio.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bizbille</title>
-<meta name="theme-color" content="#24505A">
+<meta name="theme-color" content="#6C3CF0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,21 +13,37 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-64.png" sizes="64x64" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>html,body{margin:0;height:100%;background:#24505A}#bzs{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}#bzs img{width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.35)}</style>
+<style>
+/* Le même violet que l'écran de démarrage d'Android, jusqu'à l'accueil : rien ne clignote. L'icône ne vient que si l'attente dure. */
+html,body{margin:0;height:100%;background:#6C3CF0;overflow:hidden}
+#bzs{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px;text-align:center;color:#fff;font:600 20px/1.35 "Fredoka",system-ui,sans-serif}
+#bzs img{width:132px;height:132px;border-radius:50%;animation:bzv .3s .7s ease-out both}
+#bzm{margin:26px 0 0;max-width:300px;text-shadow:0 2px 0 rgba(26,6,86,.45)}#bzm:empty{display:none}
+.dit #bzs img{animation-delay:0s}
+@keyframes bzv{from{opacity:0}}
+</style>
 </head>
-<body><div id="bzs"><img src="icons/icon-192.png" alt="Bizbille"></div>
+<body><div id="bzs"><img src="icons/demarrage.png" alt=""><p id="bzm" role="status"></p></div>
 <script>
-// Le lanceur de Bizbille : à l'ouverture, il regarde sur la page GitHub du jeu s'il existe une version plus récente
-// (2,5 secondes au plus) et démarre toujours la plus récente qu'il a. Sans internet, il démarre tout de suite la dernière connue.
-// Il ne démarre une version téléchargée que si elle porte la signature de Bizbille (clé publique PUB ci-dessous), et il
-// revérifie à chaque ouverture celle qu'il a gardée : une version trafiquée, même venue de la page GitHub, est jetée.
+// LE LANCEUR DE BIZBILLE. À l'ouverture, il regarde sur la page du jeu s'il existe une version plus récente (2,5 secondes au plus), et démarre toujours la plus récente
+// qui marche. Sans internet, il démarre tout de suite la dernière connue. Il ne démarre une version téléchargée que si elle porte la signature de Bizbille (clé publique
+// PUB), et il revérifie à chaque ouverture celle qu'il a gardée : une version trafiquée, même venue de la page du jeu, est jetée.
+//
+// LE FILET. Il garde aussi la version d'avant. Une version n'est « bonne » que quand le jeu l'a dit lui-même (BZLANCEUR.bon, appelé par la partie 8 du jeu : le moteur est
+// prêt, l'écran se voit, la boucle tourne). Si une version ne démarre pas (elle s'arrête, l'écran reste vide, le moteur n'est jamais prêt, ou deux ouvertures de suite qui
+// n'aboutissent pas), il la refuse pour toujours, remet les réglages comme avant elle, et repart avec la version d'avant, en le disant. Il attend alors la suivante.
+//   · Jamais de boucle : il ne redémarre que s'il reste une autre version, et seulement si le refus est bien écrit (relu). Chaque redémarrage enlève donc une version.
+//   · Un téléphone lent n'est pas une panne : quand il est occupé, le temps ne compte presque pas (A, dans garde). Fermer le jeu avant la fin du démarrage non plus.
+//   · Il ne touche jamais aux réglages ni aux victoires, sauf pour les remettre comme ils étaient avant une version qui n'a pas démarré.
+// Ce qu'il garde dans le téléphone (« bizbille-… ») : maj-info et maj-jeu (la version téléchargée la plus récente), avant-info et avant-jeu (celle d'avant), filet (son
+// carnet), avant-reglages (les réglages, tels qu'avant une version neuve). Ce fichier est dans l'appli : il ne change qu'avec elle. Garder BZLANCEUR tel quel.
 (function(){
-var BASE_V="2.5.0"; // la version du jeu fournie avec l'application
+var BASE={"v":"3.0.0","h":"b1f6e4ba57dd67a83277d30512ba355354bacfd73c14b85c15ad00d3f67d2f8f","s":"UluG1WK3mBMH3wOvmfhyIefqeSKJc9WKaDjVCFZvwyP+vWgkZ5mOEz4IhGOdw1K6nhFtTk6Nl+3p0X3DF3RFrQ=="}; // le jeu fourni avec l'application : sa version, son empreinte, sa signature
 var PUB="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwqklMfbO+1C2nnFV5I8mkZ3Om2JteiJexbDntWmW3tXbLJBPlrn0/PG7FbTI8S6X2qaCeBY3gibj689lrmfVA=="; // la clé publique de Bizbille (ECDSA P-256)
+var APPLI=!!window.Capacitor; // l'appli Android : ses fichiers sont toujours là. Sinon, la page (iPhone, ordinateur), dont les fichiers changent à chaque version (sw.js)
 var REMOTE=window.BZ_UPD_BASE!=null?window.BZ_UPD_BASE:(/(^|\.)github\.io$/.test(location.hostname)?"":"https://jeanpetelle15-fr.github.io/bizbille/");
+var LIMIT=2500,T0=Date.now();
 function vcmp(a,b){a=String(a||"0").split(".");b=String(b||"0").split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
-function stored(){try{var m=JSON.parse(localStorage.getItem("bizbille-maj-info")||"null"),h=localStorage.getItem("bizbille-maj-jeu");if(m&&m.version&&h)return {v:m.version,html:h,sig:m.sig}}catch(e){}return null}
-function forget(){try{localStorage.removeItem("bizbille-maj-jeu");localStorage.removeItem("bizbille-maj-info")}catch(e){}}
 function b64(t){var b=atob(t),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function signed(v,h,sig){ // la signature couvre « bizbille », la version et l'empreinte du jeu
   if(!PUB||!sig||!h||!window.crypto||!crypto.subtle||!window.TextEncoder)return Promise.resolve(false);
@@ -38,23 +54,128 @@ function signed(v,h,sig){ // la signature couvre « bizbille », la version et l
 function hash(t){if(!window.crypto||!crypto.subtle||!window.TextEncoder)return Promise.resolve(null);return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
 function get(url,ms,json){var c=window.AbortController?new AbortController():null,t=setTimeout(function(){if(c)c.abort()},ms);
   return fetch(url,{cache:"no-store",signal:c?c.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("http "+r.status);return json?r.json():r.text()})}
-function run(html){document.open();document.write(html);document.close()}
-var cur=stored();if(cur&&vcmp(cur.v,BASE_V)<=0)cur=null; // l'application installée est déjà aussi récente
-var t0=Date.now(),LIMIT=2500,p=Promise.resolve(null);
-var ok0=cur?hash(cur.html).then(function(h){return signed(cur.v,h,cur.sig)}).then(function(ok){if(!ok){forget();cur=null}}):Promise.resolve(); // la version gardée : revérifiée
-if(REMOTE!=null&&navigator.onLine!==false)p=ok0.then(function(){return get(REMOTE+"version.json?t="+t0,1800,true)}).then(function(info){
-  if(!info||!info.version||!info.hash||vcmp(info.version,cur?cur.v:BASE_V)<=0)return null;
-  var left=LIMIT-(Date.now()-t0);if(left<300)return null; // trop lent : le jeu la téléchargera pendant qu'on joue
-  return get(REMOTE+"game.html?v="+info.hash,left,false).then(function(html){return hash(html).then(function(h){
-    if(!h||h!==info.hash)return null;
-    return signed(info.version,h,info.sig).then(function(ok){
-      if(!ok)return null; // pas signée par Bizbille : refusée
-      try{localStorage.setItem("bizbille-maj-jeu",html);localStorage.setItem("bizbille-maj-info",JSON.stringify(info))}catch(e){}
-      return {v:info.version,html:html};
+
+// ---------- Ce que le téléphone garde ----------
+function lis(k,s){try{return (s?sessionStorage:localStorage).getItem("bizbille-"+k)}catch(e){return null}}
+function pose(k,v,s){try{(s?sessionStorage:localStorage).setItem("bizbille-"+k,v);return true}catch(e){return false}} // faux : le stockage est plein (l'ancienne valeur reste)
+function ote(k){try{localStorage.removeItem("bizbille-"+k)}catch(e){}}
+function objet(t){try{var o=JSON.parse(t);return o&&typeof o==="object"?o:null}catch(e){return null}}
+function court(h){return String(h||"").slice(0,16)} // le début d'une empreinte suffit pour reconnaître une version
+function gardee(q){var i=objet(lis(q+"-info")),t=lis(q+"-jeu");return i&&i.version&&t?{v:String(i.version),h:court(i.hash),s:i.sig,info:i,html:t,q:q}:null} // q : "maj" ou "avant"
+function oublie(q){ote(q+"-jeu");ote(q+"-info")}
+function met(q,info,html){return pose(q+"-jeu",html)&&pose(q+"-info",JSON.stringify(info))}
+// Le carnet du filet. e, v : la version en train de démarrer (son empreinte, son numéro) ; n : ses ouvertures de suite qui n'ont pas abouti ; b : celles qui ont fait leurs
+// preuves ; r : celles qu'on refuse ; d : la version qu'on vient de refuser, à annoncer. Toujours la même longueur : même plein, le stockage accepte de le récrire.
+var F={e:"",v:"",n:0,b:[],r:[],d:""};
+(function(){function L(a){return (Array.isArray(a)?a:[]).filter(function(x){return typeof x==="string"}).slice(0,6)}
+  var o=objet(lis("filet"))||objet(lis("filet",1)),p=objet(lis("filet",1));if(!o)return;
+  F={e:String(o.e||""),v:String(o.v||""),n:+o.n||0,b:L(o.b),r:L(o.r),d:String(o.d||"")};if(p)L(p.r).forEach(function(h){if(F.r.indexOf(h)<0)F.r.push(h)})})();
+function note(){var t=JSON.stringify(F);while(t.length<460)t+=" ";pose("filet",t);pose("filet",t,1);return lis("filet")===t||lis("filet",1)===t} // vrai : c'est vraiment écrit
+function sans(L,h){return L.filter(function(x){return x!==h})}
+function refuse(h,v){ // (v : son numéro, à annoncer ; « ! » devant si elle avait déjà marché ici)
+  F.r=[h].concat(sans(F.r,h)).slice(0,6);F.b=sans(F.b,h);F.e="";F.n=0;F.d=v}
+// les réglages (tout ce qui est petit), tels qu'ils étaient avant le premier démarrage d'une version neuve ; et les remettre
+var PAS=/^bizbille-(maj-|avant-|filet|journal|fluidite)/;
+function photo(h){var p=objet(lis("avant-reglages")),o={},i,k;if(p&&p.h===h)return;
+  try{for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(/^bizbille-/.test(k)&&!PAS.test(k))o[k]=localStorage.getItem(k)}}catch(e){return}
+  if(!pose("avant-reglages",JSON.stringify({h:h,o:o})))ote("avant-reglages")}
+function remet(h){var p=objet(lis("avant-reglages")),k;if(p&&p.h===h&&p.o)for(k in p.o)if(/^bizbille-/.test(k)&&!PAS.test(k)&&typeof p.o[k]==="string"&&lis(k.slice(9))!==p.o[k])pose(k.slice(9),p.o[k]);ote("avant-reglages")}
+function journal(x,m){var L=objet(lis("journal"));L=Array.isArray(L)?L:[];L.push({t:Date.now(),v:x.v,o:"lanceur",m:String(m).slice(0,300),n:1});pose("journal",JSON.stringify(L.slice(-40)))} // une ligne dans le journal des erreurs (partie 31 du jeu)
+// garde une version neuve. Celle qu'elle remplace, si elle a fait ses preuves, devient « celle d'avant ». Faux : pas la place (on ne perd rien, elle marchera sans être gardée)
+function range(info,html){
+  var m=gardee("maj");
+  if(m&&m.h!==court(info.hash)&&F.b.indexOf(m.h)>=0&&!met("avant",m.info,m.html)){oublie("avant");if(!met("avant",m.info,m.html)){oublie("avant");if(!APPLI)return false}} // (l'appli a toujours, elle, le jeu fourni avec elle)
+  return met("maj",info,html);
+}
+
+// ---------- Choisir la version ----------
+var base={v:BASE.v,h:court(BASE.h),s:BASE.s,base:true};
+function suivante(sauf){ // la plus récente de celles qu'on a ici, sans celles qu'on refuse (ni la version sauf)
+  return [base,gardee("maj"),gardee("avant")].filter(function(x){return x&&x.h!==sauf&&F.r.indexOf(x.h)<0}).sort(function(a,b){return vcmp(b.v,a.v)||(a.base?-1:b.base?1:0)})[0]||null}
+function prends(){ // la même, revérifiée
+  var x=suivante();if(!x)return Promise.resolve({v:base.v,h:base.h,base:true,nu:true}); // on les a toutes refusées (c'est donc le téléphone qui a un ennui) : le jeu fourni, sans filet
+  if(x.base)return Promise.resolve(x);
+  return hash(x.html).then(function(h){return !!h&&h===x.info.hash&&signed(x.v,h,x.s)}).then(function(ok){if(ok)return x;oublie(x.q);return prends()});
+}
+function distante(x){ // y a-t-il plus récent sur la page du jeu ? null : non, ou trop lent (le jeu la téléchargera pendant qu'on joue)
+  if(REMOTE==null||navigator.onLine===false)return Promise.resolve(null);
+  return get(REMOTE+"version.json?t="+T0,1800,true).then(function(info){
+    if(!info||!info.version||!info.hash||vcmp(info.version,x.v)<=0||F.r.indexOf(court(info.hash))>=0)return null; // (refusée : on attend la suivante)
+    var left=LIMIT-(Date.now()-T0);if(left<300)return null;
+    return get(REMOTE+"game.html?v="+info.hash,left,false).then(function(html){return hash(html).then(function(h){
+      if(!h||h!==info.hash)return null;
+      return signed(info.version,h,info.sig).then(function(ok){return ok?{v:String(info.version),h:court(h),html:html,q:range(info,html)?"maj":""}:null}); // pas signée par Bizbille : refusée
+    })});
+  }).catch(function(){return null});
+}
+function dis(){ // la mise à jour vient d'échouer : on le dit, le temps de lire
+  var t=(F.d.charAt(0)==="!"?"Le jeu ne démarrait plus.":"La mise à jour n’a pas marché.")+" On reprend la version d’avant.";F.d="";note();
+  document.documentElement.className="dit";document.getElementById("bzm").textContent=t;
+  return attends(3000)}
+function attends(ms){return new Promise(function(k){setTimeout(k,ms)})}
+
+// ---------- La démarrer, sous l'œil du garde ----------
+function fourni(){ // le jeu fourni avec ce lanceur. Sur la page, le service worker peut remplacer tous les fichiers juste après avoir donné le lanceur : ce ne serait plus le même jeu
+  return get("game.html",20000,false).then(function(t){
+    if(APPLI)return t;
+    return hash(t).then(function(h){
+      if(!h||h===BASE.h)return t;
+      var m=gardee("maj"),n=+lis("retours",1)||0;
+      return (m&&m.h===base.h?hash(m.html):Promise.resolve(null)).then(function(k){if(k===BASE.h)return m.html; // on en a une copie
+        if(n>3||!pose("retours",String(n+1),1)||lis("retours",1)!==String(n+1))return t;
+        location.replace("./");return new Promise(function(){})}); // sinon, on recommence avec le nouveau lanceur
     });
-  })});
-}).catch(function(){return null});
-Promise.all([p,ok0]).then(function(r){var n=r[0];if(n)return run(n.html);if(cur)return run(cur.html);return get("game.html",20000,false).then(run)}).catch(function(){location.replace("game.html")});
+  });
+}
+function lance(x){
+  if(!x.html)return fourni().then(function(t){x.html=t;return lance(x)});
+  var neuve=F.b.indexOf(x.h)<0,html=x.html,att=0;
+  if(!x.nu){F.n=F.e===x.h?F.n+1:1;F.e=x.h;F.v=x.v;note();if(neuve){photo(x.h);if(APPLI&&suivante(x.h))att=1100}} // (la WebView écrit sur le disque après une seconde : si l'appli se ferme net, on le saura)
+  if(APPLI||!x.base)x.html="";
+  return attends(att).then(function(){document.open();garde(x,neuve);document.write(html);document.close()});
+}
+function garde(x,neuve){ // surveille son démarrage, jusqu'à ce que le jeu dise « c'est bon »
+  var fini=false,parti=false,A=0,T=performance.now(),er=0,msg="",E={}; // A : le temps écoulé (ms), presque arrêté quand le téléphone est occupé, arrêté quand le jeu n'est pas à l'écran
+  function bon(){
+    if(fini)return;fini=true;F.n=0;F.e="";F.r=sans(F.r,x.h);F.b=[x.h].concat(sans(F.b,x.h)).slice(0,6);note();ote("avant-reglages");try{sessionStorage.removeItem("bizbille-retours")}catch(e){}
+    if(x.base){var m=gardee("maj"),vieux=!m||vcmp(m.v,x.v)<=0;
+      if(APPLI){if(vieux)oublie("maj");oublie("avant")} // le jeu de l'appli marche, et il sera toujours là
+      else if(!m||m.h!==x.h){var i={version:BASE.v,hash:BASE.h,sig:BASE.s};if(!vieux)met("avant",i,x.html);else if(!range(i,x.html)){oublie("avant");met("maj",i,x.html)}}} // la page change de fichiers à chaque version : on garde une copie de celle-ci (la seule, si deux ne tiennent pas : un iPhone garde 2,6 millions de caractères)
+    x.html="";
+  }
+  function rate(m){
+    if(fini)return;fini=true;journal(x,m+(msg?" : "+msg:""));var n=+lis("retours",1)||0;
+    if(x.nu||n>3||!suivante(x.h))return; // rien d'autre à démarrer : on reste là
+    var non=neuve||F.n>1;if(non)refuse(x.h,(neuve?"":"!")+x.v); // (une version qui a déjà marché ici a droit à un deuxième essai, tout de suite)
+    if(!note())return;pose("retours",String(n+1),1);
+    if(non&&neuve)remet(x.h);if(non&&x.q)oublie(x.q);
+    location.replace("./");
+  }
+  function voit(){
+    if(fini||document.readyState==="loading")return;
+    if(!E.fin)return rate("Le jeu s’est arrêté en s’ouvrant");
+    if(E.moteur<0&&(APPLI||navigator.onLine!==false||navigator.serviceWorker&&navigator.serviceWorker.controller))return rate("Le moteur n’a pas pu se charger"); // (une page sans internet : ce n'est pas la faute du jeu)
+    if(er>=20&&A>2500)return rate("Des erreurs sans arrêt");
+    if(!E.vu&&A>12000)return rate("L’écran est resté vide");
+    if(E.moteur>0&&A>25000)return rate("Le jeu ne tourne pas");
+    if(A>60000)return rate("Le moteur n’est jamais prêt");
+  }
+  function tic(){if(fini)return;setTimeout(tic,500);var n=performance.now(),d=n-T;T=n;if(document.visibilityState==="hidden")return;A+=d<900?d:250;voit()}
+  function part(e){ // on ferme le jeu, ou on change d'appli, avant la fin du démarrage : cette ouverture ne compte pas (sauf s'il y avait déjà de quoi s'inquiéter)
+    var h=e.type==="pagehide"||document.visibilityState==="hidden";if(fini||h===parti||x.nu)return;parti=h;
+    if(!(er&&!E.fin)&&A<12000){F.n=Math.max(0,F.n+(h?-1:1));note()}
+  }
+  window.BZLANCEUR={v:x.v,fourni:BASE.v,etat:E,bon:bon,range:range,refusee:function(i){return F.r.indexOf(court(i&&i.hash))>=0}}; // etat : ce que le jeu dit de lui (fin, vu, moteur)
+  window.addEventListener("error",function(e){if(fini||!e.message||/ResizeObserver/.test(e.message))return;er++;if(!msg)msg=e.message+(e.lineno?" (ligne "+e.lineno+")":"")});
+  window.addEventListener("pagehide",part);document.addEventListener("visibilitychange",part);document.addEventListener("DOMContentLoaded",voit);setTimeout(tic,500);
+}
+
+// ---------- C'est parti ----------
+if(F.e&&F.n>=(F.b.indexOf(F.e)<0?2:3)&&suivante(F.e)){ // ses dernières ouvertures n'ont pas abouti (le téléphone s'est figé, l'appli s'est fermée net…)
+  var e0=F.e,v0=F.v,n0=F.b.indexOf(e0)<0,m0=gardee("maj");journal({v:v0},"Le démarrage n’a pas abouti "+F.n+" fois de suite");refuse(e0,(n0?"":"!")+v0);
+  if(note()){if(n0)remet(e0);if(m0&&m0.h===e0)oublie("maj")}}
+var dit=F.d?dis():null;
+prends().then(function(x){return distante(x).then(function(y){return Promise.resolve(dit).then(function(){return lance(y||x)})})}).catch(function(){location.replace("game.html")});
 if("serviceWorker" in navigator&&!window.Capacitor&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
