@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;background:#6C3CF0;overflow:hidden}
 // Ce qu'il garde dans le téléphone (« bizbille-… ») : maj-info et maj-jeu (la version téléchargée la plus récente), avant-info et avant-jeu (celle d'avant), filet (son
 // carnet), avant-reglages (les réglages, tels qu'avant une version neuve). Ce fichier est dans l'appli : il ne change qu'avec elle. Garder BZLANCEUR tel quel.
 (function(){
-var BASE={"v":"3.0.0","h":"b1f6e4ba57dd67a83277d30512ba355354bacfd73c14b85c15ad00d3f67d2f8f","s":"UluG1WK3mBMH3wOvmfhyIefqeSKJc9WKaDjVCFZvwyP+vWgkZ5mOEz4IhGOdw1K6nhFtTk6Nl+3p0X3DF3RFrQ=="}; // le jeu fourni avec l'application : sa version, son empreinte, sa signature
+var BASE={"v":"3.1.0","h":"aeea1e7158e1ee726e62c856f131f544af7c12501977efa267ae676111d304f9","s":"KdTUzn45a3M8lZbzfWM92yqDippnHpoSSd4uA96N5yUZnuAgvta8EazTocgoldu/hf2HaD0O3DRC8qkzg6IA2A=="}; // le jeu fourni avec l'application : sa version, son empreinte, sa signature
 var PUB="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwqklMfbO+1C2nnFV5I8mkZ3Om2JteiJexbDntWmW3tXbLJBPlrn0/PG7FbTI8S6X2qaCeBY3gibj689lrmfVA=="; // la clé publique de Bizbille (ECDSA P-256)
 var APPLI=!!window.Capacitor; // l'appli Android : ses fichiers sont toujours là. Sinon, la page (iPhone, ordinateur), dont les fichiers changent à chaque version (sw.js)
 var REMOTE=window.BZ_UPD_BASE!=null?window.BZ_UPD_BASE:(/(^|\.)github\.io$/.test(location.hostname)?"":"https://jeanpetelle15-fr.github.io/bizbille/");
