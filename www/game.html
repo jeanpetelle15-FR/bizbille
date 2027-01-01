@@ -161,13 +161,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 .spt small{font-size:13px;opacity:.7;font-weight:600}
 @media (prefers-reduced-motion:reduce){.wpt.up b,.wpt.up2 b,.ps.hit .sv,#fx .ring,#fx .spk{animation:none}}
 
-.row .cw{display:flex;align-items:center;flex:none}
-.ca{flex:none;width:24px;height:38px;border:0;padding:0;margin:0;background:none;color:inherit;opacity:.55;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.ca svg{width:12px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
-.ca:active{opacity:1;transform:scale(.85)}
-.ca.hid{visibility:hidden}
-
-.row.vide .ca{visibility:hidden}.row.vide .mb,.row.vide .nm{opacity:.4}
+.rds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:12px 0 10px}
+.rd{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;text-align:center;line-height:1.15}
+.rdb{position:relative;display:flex;align-items:flex-end;justify-content:center;width:68px;height:72px;margin-bottom:3px}
+.rdm,.rdv,.rdx{border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.rdm{width:68px;height:62px;display:flex;align-items:flex-end;justify-content:center}.rdm:disabled,.rdv:disabled{cursor:default;opacity:1}.rdm:not(:disabled):active,.rdx:active,.rdv:not(:disabled):active{scale:.93}
+.rd i.mb{position:relative;display:block;width:50px;height:50px;border-radius:50%;background:center/contain no-repeat}
+.rdv{width:60px;height:60px;box-sizing:border-box;border:3px dashed currentColor;border-radius:50%;font-size:30px;font-weight:700;line-height:1;opacity:.55}.rdv:disabled{opacity:.3}
+.rdx,.rdo{position:absolute;right:-5px;top:0;z-index:2;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center}.rdx{background:var(--rdx,#D9CDF7);color:var(--rdxi,#33177F)}.rdx::before{content:"";position:absolute;inset:-9px}.rdo{background:#15803D;color:#fff}
+.rdx svg,.rdo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.rd .hote{position:absolute;margin:0;left:0;top:4px;width:22px;height:22px;z-index:2}
+.rdn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;padding-bottom:5px}.rd .nm{text-align:center;padding:1px 0 2px;font-weight:700;line-height:1.15;flex:none}
+.rd .nv{position:static;font-size:13px}.rdt{font-size:13px;min-height:16px;opacity:.75;white-space:nowrap}
+.rda{display:flex;gap:10px;margin:2px 0 8px}.rda[hidden],.rdf[hidden]{display:none}#card .rda .btn{flex:1 1 0;min-width:0;width:auto;min-height:46px;margin:0;font-size:16px}#card .rda .btn:disabled{opacity:.45}
+.rdf{margin:10px 0 8px}.rdf .mlab{display:block;margin-bottom:6px;font-weight:700}.rdg{display:flex;gap:8px}
+#card .btn.rb.fo{flex:1 1 0;width:auto;height:auto;min-height:46px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}.fo *{pointer-events:none}.fo small{font-size:12.5px;font-weight:600;letter-spacing:0;white-space:nowrap}
+.cdb{display:flex;align-items:center;gap:10px;margin:4px 0 8px;padding:8px 10px 8px 16px;border-radius:16px;background:rgba(125,110,190,.16)}.cdb>span{display:block;min-width:0}.cdb small{display:block;font-size:13px;opacity:.8}.cdb .ocodebig{display:block;text-align:left;font-size:30px;letter-spacing:5px;line-height:1.1;margin:0;cursor:pointer}#card .cdb .btn{flex:none;width:auto;min-width:96px;margin:0 0 0 auto;min-height:42px}
+.rdc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center;margin:12px 0 14px}.rdk{width:72px;height:72px;border:3px solid transparent;border-radius:50%;background:none;padding:6px;cursor:pointer}.rdk.on{border-color:currentColor}.rdk:disabled{opacity:.25;cursor:default}.rdk i.mb{display:block;width:100%;height:100%;border-radius:50%;background:center/contain no-repeat}
 .rrow .mlab{flex-direction:column;align-items:flex-start;gap:1px;line-height:1.15}.mdur{font-size:12.5px;font-weight:500;opacity:.7;white-space:nowrap}
 .row i.mb{width:26px;height:26px;border-radius:50%;background:center/contain no-repeat}
 .rrow .rbs{display:flex;gap:8px;flex:none}
@@ -180,6 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 :root #card .btn.sec{display:block;width:auto;min-width:0;margin:2px auto 0;padding:7px 18px 8px;min-height:36px;border:0;border-radius:999px;background:none;box-shadow:none;filter:none;color:var(--cmuted);font:600 15px/1.2 var(--font);letter-spacing:0;text-shadow:none;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;opacity:.95}
 :root #card .btn.sec::before,#card .btn.sec::after{display:none}
 :root #card .btn.sec:active{transform:scale(.95);opacity:.7}
+[data-skin=plastique] #card .btn.rdh{background:linear-gradient(#9468FF,#6C33E6);color:#FFFFFF;box-shadow:inset 0 -3px 0 rgba(20,0,80,.18),0 4px 0 #4A1DB0,0 7px 12px rgba(60,20,160,.25)}
 
 #ww{position:relative;display:block;width:100px;height:92px;padding:0;border:0;background:none;cursor:pointer}
 #ww:disabled{cursor:default}
@@ -218,7 +229,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .vbody .ncat{margin-top:8px;font-size:15px}
 .vbody .ncat+.notes:last-of-type{margin-bottom:0}
 .role.ordy,.role.ofix.ordy{opacity:1;font-weight:800}
-.olrow .onm{min-width:0}
+
 .ostat{min-height:20px;margin-top:10px;font-weight:600}
 #oready.on{opacity:.82}
 
@@ -809,7 +820,7 @@ i.hx,.sc .cr i.hx{display:inline-block;flex:none;width:1.2em;height:1.2em;border
 [data-skin=bois] .embar{border-radius:9px}[data-skin=bois] .phe{border-radius:7px}
 
 .phb.coin{position:absolute;z-index:3;right:7px;top:7px;width:42px;height:40px}
-@media (max-height:690px){.olrow{padding:3px 0!important}.ocodebig{font-size:32px}.embar{margin-top:7px}.phe button{height:40px}#olobby .err{min-height:0;margin:0}}
+@media (max-height:690px){#olobby #mac,#olobby .rdf .mlab{display:none}#olobby .cdb{margin-top:0;padding-top:5px;padding-bottom:5px}#olobby .rds{margin:6px 0 4px}#olobby .rda{margin-bottom:6px}#olobby .rdf{margin:6px 0 4px}#card #olobby .rda .btn{min-height:42px}.embar{margin-top:7px}.phe button{height:40px}#olobby .err{min-height:0;margin:0}}
 @media (prefers-reduced-motion:reduce){.bul,.bul.fin,.bul.mot span{animation:none}.bul,#phr,#phr.on{transition:none}}
 
 #gui{--gf:#FFFFFF;--gl:#2A1170;--gi:#2A1170;position:fixed;inset:0;z-index:4;pointer-events:none;visibility:hidden}
@@ -1534,7 +1545,7 @@ i.ava,#bm.ava{position:relative;background-image:none!important;box-shadow:none!
 
 .oln{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:0!important;min-width:0;flex:1;text-align:left}.oln>*{max-width:100%}.oln .onm{width:100%}
 .olt{display:block;margin-top:2px;font-style:normal!important;font:600 13px/1.1 var(--fp,var(--font));color:var(--tit,#8A4B00);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.olt:empty{display:none}
-.olrow .onm+.olt{padding-left:2px}
+
 .mb.tou{position:relative;cursor:pointer}.mb.tou::before{content:"";position:absolute;inset:-9px}
 
 
@@ -1644,13 +1655,8 @@ i.ava,#bm.ava{position:relative;background-image:none!important;box-shadow:none!
 @media (prefers-reduced-motion:reduce){.scp.va,.scp.re,.prm.ch,.prv.quoi button{animation:none}}
 
 #mac{display:flex;flex-direction:column;justify-content:space-between;width:100%;margin:0 0 6px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .12s}
-#mac.tout{justify-content:center}
 #mac:active{scale:.985}
-#mac .mac1{display:block;height:calc(100% - 50px)}#mac .pca{height:100%;margin-top:0;box-sizing:border-box}
-#mac .pca .ann{top:50%;margin-top:-38px}#mac .pca .pcv{top:50%;margin-top:-60px}
-#mac.pt .pca .ann{left:12px;width:64px;height:64px;margin-top:-32px}#mac.pt .pca .pcv{left:-6px;width:100px;height:100px;margin-top:-50px}#mac.pt .pcn{padding-left:88px}#mac.pt .pcn b{font-size:calc(19px/var(--tz,1))}#mac.pt .pcn i{font-size:calc(14px/var(--tz,1))}#mac.pt .pcn .nv{font-size:calc(13px/var(--tz,1))}#mac.pt .pcn span{margin-top:2px}
-#mac .pcn b{font-size:calc(22px/var(--tz,1))}#mac .pcn i{font-size:calc(15.5px/var(--tz,1))}
-#mac .mac2{display:flex;align-items:center;gap:9px;height:44px;padding-left:6px}#mac .mac2[hidden]{display:none}#mac .mac2 canvas{flex:none;width:44px;height:44px}#mac .mac2>span{min-width:0;flex:1}
+#mac .mac2{display:flex;align-items:center;gap:9px;height:44px;padding-left:6px}#mac[hidden]{display:none}#mac .mac2 canvas{flex:none;width:44px;height:44px}#mac .mac2>span{min-width:0;flex:1}
 #mac small{display:block;font:600 12.5px/1.2 var(--fp,var(--font));color:var(--cmuted)}#mac .mac2 b{display:block;font:700 15.5px/1.2 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 
@@ -2296,7 +2302,7 @@ function tableeGarde(){gardeO("tablee",SEATK.map(function(k,i){return TABV&&i===
 function tabBot(){var k=SEATK[TABB];if(TABV&&/^(bot|facile|moyen)$/.test(roles[k]))roles[k]=VICT?"moyen":"facile"}
 
 var NM={};(function(){var o=litO("noms",{}),v=["red","yellow","green","blue"],i,n;for(i=0;i<4;i++){n=o["s0" in o?"s"+i:v[i]];NM["s"+i]=typeof n==="string"?n.slice(0,99):""}})();
-function pname(k){if(NET&&NET.on&&NET.names&&NET.names[k])return nomLigne(NET.names[k])||"Joueur "+(NET.ord.indexOf(k)+1);var i=SEATK.indexOf(k),v=i<0||BOTC&&BOTC[k]==="prof"?"":nomNet(NM["s"+i]).trim();return v||botNom(k)||"Joueur "+(i<0?K.indexOf(k)+1:i+1)}
+function pname(k){if(NET&&NET.on&&NET.names&&NET.names[k])return nomLigne(NET.names[k])||"Joueur "+(NET.ord.indexOf(k)+1);var i=SEATK.indexOf(k),v=i<0||unBot(roles[k])?"":nomNet(NM["s"+i]).trim();return v||botNom(k)||"Joueur "+(i<0?K.indexOf(k)+1:i+1)}
 function nomEcrit(k){
   if(roles[k]!=="human")return "";var i=SEATK.indexOf(k),n=NET&&NET.on?nomLigne(NET.names&&NET.names[k]):nomNet(i<0?"":NM["s"+i]).trim().slice(0,14);return /^(joueur|bot)\s*\d*$/i.test(n)?"":n}
 function deN(n){var a=/^(la|les?) /i.exec(n);if(a)return ({la:"de la ",le:"du ",les:"des "})[a[1].toLowerCase()]+n.slice(a[0].length);return (/^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(n)?"d’":"de ")+n}
@@ -3404,40 +3410,29 @@ function end(w,why){if(netHost())NET.T.ev("end",{w:w,why:why||"",sc:MT.sc,ar:MT.
 }
 function menu(){
   if(NET&&NET.on){if(NET.live)pauseCard();else lobbyCard();return}
-  homeOff();cardReset();SCR="salon";pgOn();salonRend();
-  card.innerHTML=macHTML()+
-    SEATK.map(function(k,i){return '<div class="row" data-s="'+i+'"><span><span class="cw">'+seatPick(i,k,true)+'</span><input class="nm" id="nm-'+i+'" data-s="'+i+'" maxlength="14" autocomplete="off" spellcheck="false" placeholder="'+nomVide(i,roles[k])+'" aria-label="Nom du joueur '+(i+1)+'" value="'+escH(NM["s"+i]||"")+'"></span><button class="btn role" data-k="'+k+'" data-s="'+i+'">'+LB[roles[k]]+'</button></div>'}).join("")+
+  homeOff();cardReset();SCR="salon";pgOn();salonRend();moiEnPremier();
+  card.innerHTML=macHTML()+salHTML(false)+
     '<div class="row rrow"><span class="mlab">Manches<small class="mdur"></small></span><span class="rbs">'+roundBtns(NROUNDS,true)+'</span></div>'+
     '<p class="err" id="err">'+(engErr?ERRTXT:'')+'</p><button class="btn go" id="go"'+(RAPIER?'':' disabled')+'>'+(RAPIER?'Lancer la partie':engErr?'Moteur indisponible':'Chargement du moteur…')+'</button>'+
     '<div class="pied">'+aideBouton()+'<p class="ver" id="ver">Version '+GAME_VERSION+'</p></div>';
-  modal.hidden=false;macDes();nmsTiennent();salonVides();plaMaj();
+  modal.hidden=false;macDes();salMaj();nmsTiennent();dureeDit(NROUNDS);
 }
 
 function nmTient(e){e.style.fontSize="";if(document.activeElement!==e&&e.scrollWidth>e.clientWidth+1)e.style.fontSize=Math.max(12,Math.floor(parseFloat(getComputedStyle(e).fontSize)*(e.clientWidth-3)/e.scrollWidth*10)/10)/TZ+"px"}
-function nmsTiennent(){card.querySelectorAll(".row .nm").forEach(nmTient)}
+function nmsTiennent(){card.querySelectorAll(".rd .nm").forEach(nmTient)}
 ["pointerdown","focusin"].forEach(function(n){card.addEventListener(n,function(e){if(e.target.classList&&e.target.classList.contains("nm"))e.target.style.fontSize=""},true)});
 card.addEventListener("focusout",function(e){var t=e.target;if(t.classList&&t.classList.contains("nm"))setTimeout(function(){if(t.isConnected)nmTient(t)},0)});
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",function(){if(SCR==="salon")nmsTiennent()});
-card.addEventListener("input",function(e){var t=e.target;if(t.id==="onm"){ONM=t.value;try{localStorage.setItem("bizbille-nom-en-ligne",ONM)}catch(_){}netName();return}if(t.id==="ocode"){var v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(v!==t.value)t.value=v;return}if(t.classList&&t.classList.contains("nm")&&t.dataset.s){NM["s"+t.dataset.s]=t.value;macDes();try{localStorage.setItem("bizbille-noms",JSON.stringify(NM))}catch(_){}}});
+card.addEventListener("input",function(e){var t=e.target;if(t.id==="onm"){ONM=t.value;NM.s0=ONM;gardeO("noms",NM);try{localStorage.setItem("bizbille-nom-en-ligne",ONM)}catch(_){}netName();return}if(t.id==="ocode"){var v=t.value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(v!==t.value)t.value=v;return}if(t.classList&&t.classList.contains("nm")&&t.dataset.s){NM["s"+t.dataset.s]=t.value;if(t.dataset.s==="0"){ONM=t.value;garde("nom-en-ligne",ONM)}try{localStorage.setItem("bizbille-noms",JSON.stringify(NM))}catch(_){}}});
 
 function mbStyle(k){return (BM[k]?"background-image:url("+BM[k]+")":"background:"+col(k))+";color:"+col(k)}
 
-function seatPick(i,k,on,crown,nv){var a=function(d){return '<button class="ca'+(on?'':' hid')+'" data-s="'+i+'" data-d="'+d+'" aria-label="'+(d<0?'Couleur précédente':'Couleur suivante')+'"'+(on?'':' tabindex="-1" disabled')+'><svg viewBox="0 0 12 20" aria-hidden="true"><path d="'+(d<0?'M8.5 3.5 2.5 10l6 6.5':'M3.5 3.5 9.5 10l-6 6.5')+'"/></svg></button>'};
-  return a(-1)+(crown||nv?'<span class="mbc">':'')+'<i class="mb" data-k="'+k+'" style="'+mbStyle(k)+'" title="'+escH(C[k].n)+'"></i>'+(crown?HOTB:'')+(nv?nivHTML(nv):'')+(crown||nv?'</span>':'')+a(1)}
-
 function roundBtns(r,on){return [1,3,5].map(function(n){return '<button class="btn rb'+(r===n?' on':'')+'" data-r="'+n+'"'+(on?'':' disabled')+' aria-pressed="'+(r===n)+'">'+n+'</button>'}).join("")}
-function seatArrow(i,d){
-  if(NET&&NET.on){netSeatArrow(i,d);return}
-  var a=SEATK[i],b=nextFree(a,d,SEATK.filter(function(k,j){return j!==i}));if(!a||b===a)return;
-  SEATK[i]=b;roles[b]=roles[a]||"off";delete roles[a];try{localStorage.setItem("bizbille-couleurs",JSON.stringify(SEATK))}catch(e){}
-  var row=card.querySelector('.row[data-s="'+i+'"]');if(!row)return;
-  row.querySelector(".cw").innerHTML=seatPick(i,b,true);plaMaj();var rb=row.querySelector(".role");if(rb)rb.dataset.k=b;
-}
 function roundsPick(r){
   if(r!==1&&r!==3&&r!==5)return;
   if(NET&&NET.on){if(NET.host&&!NET.live){NET.rounds=r;netSeats()}else return}
   NROUNDS=r;try{localStorage.setItem("bizbille-manches",String(r))}catch(e){}
-  card.querySelectorAll(".rb").forEach(function(b){b.classList.toggle("on",+b.dataset.r===r);b.setAttribute("aria-pressed",String(+b.dataset.r===r))});dureeDit(r);
+  card.querySelectorAll(".rb[data-r]").forEach(function(b){b.classList.toggle("on",+b.dataset.r===r);b.setAttribute("aria-pressed",String(+b.dataset.r===r))});dureeDit(r);
 }
 card.addEventListener("click",function(e){
   var t=e.target,sb=t.closest?t.closest(".skin"):null;
@@ -3445,12 +3440,9 @@ card.addEventListener("click",function(e){
   if(UPD&&(/^(go|tomenu|ocreate|ojoin)$/.test(t.id)||t.id==="again"&&!(NET&&NET.on))){if(t.id==="go"&&!RAPIER)return;majCard(t.id==="go"?"lancer":t.id==="again"?"rejouer":t.id==="tomenu"?"menu":"online");return}
   if(t.id==="majgo"){majGo(t.dataset.a);return}
   if(t.id==="ver"){historyCard();return}
-  var ca=t.closest?t.closest(".ca"):null;if(ca){if(!ca.disabled)seatArrow(+ca.dataset.s,+ca.dataset.d);return}
+  if(salClic(t))return;
   if(t.classList.contains("rb")){roundsPick(+t.dataset.r);return}
-  if(t.classList.contains("oseat")){if(NET&&NET.host&&!NET.live){var sk2=t.dataset.k,st2=NET.seats[sk2];if(!st2)NET.seats[sk2]={t:"b",f:1};else if(st2.t==="b")NET.seats[sk2]=st2.f===1?{t:"b",f:2}:st2.f===2?{t:"b"}:null;netSeats()}}
-  else if(t.classList.contains("role")){var k=t.dataset.k;if(+t.dataset.s===TABB)TABV=false;roles[k]=CY[(CY.indexOf(roles[k])+1)%CY.length];t.textContent=LB[roles[k]];$("#nm-"+t.dataset.s).placeholder=nomVide(+t.dataset.s,roles[k]);tableeGarde();salonVides();plaMaj()}
-  else if(t.closest&&t.closest(".mb.tou")){plaDlg(+t.closest(".row").dataset.s)}
-  else if(t.id==="go"){
+  if(t.id==="go"){
     if(!RAPIER)return;
     if(SEATK.filter(function(k){return roles[k]!=="off"}).length<2){$("#err").textContent="Choisis au moins 2 joueurs.";return}
     newMatch(NROUNDS);
@@ -4528,7 +4520,7 @@ function netEtat(t){var s=NET.seats[NET.me],e={t:Math.round(t||0),n:NET.n||0,f:F
   if(!enPartie()){e.o=s&&s.n||"";e.h=Math.round((Date.now()+SESD[NET.live?"f":"s"])/6e4)}return e}
 var CDMS=3000;
 
-function netSeats(){if(!NET||!NET.host)return;var s=NET.seats[NET.me];if(s&&s.t==="h"){s.x=XP;s.k=carteNum(maCarte())}if(!NET.live)hostCheck();NET.T.ev("seat",{seats:NET.seats,ord:NET.ord,rounds:NET.rounds,cd:!!NET.cd});if(!NET.live){NET.T.st(netEtat());lobbyCard()}else NET.lastSent=0}
+function netSeats(){if(!NET||!NET.host)return;var s=NET.seats[NET.me];if(s&&s.t==="h"){s.x=XP;s.k=carteNum(maCarte())}if(!NET.live){if(!NET.re)netBots();hostCheck()}NET.T.ev("seat",{seats:NET.seats,ord:NET.ord,rounds:NET.rounds,cd:!!NET.cd,at:NET.att||0});if(!NET.live){NET.T.st(netEtat());lobbyCard()}else NET.lastSent=0}
 
 function attendProchaine(){return !!NET&&!NET.live&&!!NET.re}
 function okK(k){return K.indexOf(k)>=0}
@@ -4543,8 +4535,8 @@ function okStart(d){
 }
 function netSeatIn(d){
   if(okSeats(d.ord))NET.ord=d.ord.slice();
-  if(d.seats&&typeof d.seats==="object"){var S2={};NET.ord.forEach(function(k){var v=d.seats[k];S2[k]=v&&typeof v==="object"?{t:v.t==="b"?"b":"h",id:okN(v.id,64),n:nomLigne(okN(v.n,99)),r:!!v.r}:null;if(v&&v.t==="b"&&v.rep&&S2[k].id)S2[k].rep=1;if(v&&v.t==="b"&&(v.f===1||v.f===2))S2[k].f=v.f;if(v&&v.t!=="b"&&v.nv)S2[k].nv=1;if(S2[k]&&okE(v.g,DONM))S2[k].g=v.g;if(S2[k]&&okE(v.x,1e7))S2[k].x=v.x;if(S2[k]&&okE(v.k,CARMAX))S2[k].k=v.k});NET.seats=S2}
-  if(d.rounds===1||d.rounds===3||d.rounds===5)NET.rounds=d.rounds;
+  if(d.seats&&typeof d.seats==="object"){var S2={};NET.ord.forEach(function(k){var v=d.seats[k];S2[k]=v&&typeof v==="object"?{t:v.t==="b"?"b":"h",id:okN(v.id,64),n:nomLigne(okN(v.n,99)),r:!!v.r}:null;if(v&&v.t==="b"&&v.rep&&S2[k].id)S2[k].rep=1;if(v&&v.t==="b"&&(v.f===1||v.f===2))S2[k].f=v.f;if(v&&v.t==="b"&&typeof v.c==="string"&&CARA.hasOwnProperty(v.c))S2[k].c=v.c;if(v&&v.t!=="b"&&v.nv)S2[k].nv=1;if(S2[k]&&okE(v.g,DONM))S2[k].g=v.g;if(S2[k]&&okE(v.x,1e7))S2[k].x=v.x;if(S2[k]&&okE(v.k,CARMAX))S2[k].k=v.k});NET.seats=S2}
+  if(d.rounds===1||d.rounds===3||d.rounds===5)NET.rounds=d.rounds;NET.att=okE(d.at,3);
   netKeys();
 }
 function netKeys(){
@@ -4553,19 +4545,13 @@ function netKeys(){
   NET.me=me;if(hk)HOSTK=hk;
 }
 function netRecolor(a,b){
-  var i=NET.ord.indexOf(a);if(NET.live||i<0||K.indexOf(b)<0||NET.ord.indexOf(b)>=0||NET.away[a])return false;
-  NET.ord[i]=b;NET.seats[b]=NET.seats[a]||null;delete NET.seats[a];netKeys();return true;
-}
-function netSeatArrow(i,d){
-  if(!NET||NET.live||NET.re)return;var k=NET.ord[i],s=NET.seats[k];if(!k)return;
-  var nk=nextFree(k,d,NET.ord.filter(function(q,j){return j!==i}));if(nk===k)return;
-  if(k===NET.me){if(s&&s.r)return;if(NET.host){if(netRecolor(k,nk))netSeats()}else NET.T.ev("lob",{c:nk});return}
-  if(NET.host&&(!s||s.t==="b")&&netRecolor(k,nk))netSeats();
+  var i=NET.ord.indexOf(a),j=NET.ord.indexOf(b);if(NET.live||i<0||a===b||K.indexOf(b)<0||j>=0&&NET.seats[b]||NET.away[a])return false;
+  if(j>=0)NET.ord[j]=a;NET.ord[i]=b;NET.seats[b]=NET.seats[a]||null;if(j>=0)NET.seats[a]=null;else delete NET.seats[a];netKeys();return true;
 }
 function hostCheck(){
   var hum=0,rdy=0,sig="";
   NET.ord.forEach(function(k){var s=NET.seats[k];sig+=k+(s?s.t+(s.id||"")+(s.r?1:0):"-")+"|";if(!s)return;if(s.t==="h"){hum++;if(s.r)rdy++}});sig+=NET.rounds;
-  var go=hum>=2&&rdy===hum;
+  var go=hum>=2&&rdy===hum&&!NET.att;
   if(MDC&&MDC.net){if(!go){NET.T.ev("choix",{t:0});mdFerme()}return}
   if(go&&(!NET.cd||NET.cdSig!==sig)){var me=NET;clearTimeout(NET.cd);NET.cdSig=sig;NET.cdOn=true;NET.cdT0=performance.now();
     NET.cd=setTimeout(function(){if(NET!==me)return;NET.cd=null;NET.cdOn=false;if(NET.host&&!NET.live&&!mdAvant())hostStart()},CDMS)}
@@ -4682,6 +4668,7 @@ function hostJoin(from,d){
   if(!k&&fin)NET.ord.forEach(function(q,i){if(k||!NET.seats[q].rep)return;k=nextFree(q,1,NET.ord.concat(players));NET.ord[i]=k;delete NET.seats[q]});
   if(!k&&!fin)NET.ord.slice().reverse().forEach(function(q){var s=NET.seats[q];if(!k&&s&&s.t==="b")k=q});
   if(!k){NET.T.ev("nope",{id:from,nonce:d.nonce,why:"La partie est complète."});return}
+  if(NET.att&&!NET.seats[k])NET.att--;
   NET.seats[k]={t:"h",id:from,n:n,r:false,g:okE(d.g,DONM),x:okE(d.x,1e7),k:okE(d.k,CARMAX)};if(fin){NET.seats[k].nv=1;NET.re[k]="y"}
   NET.T.ev("welcome",{id:from,nonce:d.nonce,me:k,seats:NET.seats,ord:NET.ord,rounds:NET.rounds,cd:false,fin:fin?1:0});netSeats();if(NET.re)reCheck();
 }
@@ -5275,37 +5262,28 @@ function lobbyCard(){
   var me=NET.me||"",mi=NET.ord.indexOf(me)+(NET.host?"h":"");homeOff();SCR="lobby";pgOn();modal.hidden=false;if(DLGK==="join")dlgClose();
   if(!card.querySelector("#olobby")||card.dataset.lme!==mi){
     cardReset();card.dataset.lme=mi;
-    card.innerHTML='<div id="olobby"><h2>Partie en ligne</h2><p class="ocodebig">'+escH(NET.code)+'</p><p class="osub" id="omot"></p>'+
-      [0,1,2,3].map(function(i){return '<div class="row olrow" data-s="'+i+'"></div>'}).join("")+
+    card.innerHTML='<div id="olobby">'+macHTML()+'<div class="cdb"><span><small id="omot"></small><b class="ocodebig">'+escH(NET.code)+'</b></span><button type="button" class="btn" id="ocop">Copier</button></div>'+salHTML(true)+
       '<div class="row rrow"><span class="mlab">Manches<small class="mdur"></small></span><span class="rbs" id="orb"></span></div><div class="embar emx"></div>'+
       '<p class="osub ostat" id="ostat"></p><p class="err" id="oerr"></p><button class="btn go" id="oready">Prêt</button><button class="btn sec" id="oleave">Quitter</button></div>';
     modal.hidden=false;
   }
-  var att=attendProchaine();salonMot();
+  var att=attendProchaine(),seul=NET.host&&!att,w=NET.att||0,bots=0;salonMot();macDes();
   NET.ord.forEach(function(k,i){
-    var row=card.querySelector('.olrow[data-s="'+i+'"]');if(!row)return;
-    var s=NET.seats[k],host=NET.host,lab,act=false,rd;if(att&&s&&s.rep)s=null;rd=s&&s.t==="h"&&(att?NET.re[k]==="y":s.r);
-    if(!s){lab=host?"+ Bot":"Libre";act=host}else if(s.t==="b"){lab=s.f===2?LB.moyen:s.f?LB.facile:LB.bot;act=host}else lab=rd?"Prêt ✓":"Pas prêt";
-    var canC=k===me?!rd&&!att:host&&(!s||s.t==="b");
-    var cw=seatPick(i,k,canC,!!(s&&k===HOSTK),s&&s.t==="h"?xpNiv(k===me?XP:s.x||0):0);
-    if(k===me){
-      var inp=row.querySelector("#onm");
-      if(!inp){row.innerHTML='<span><span class="cw"></span><span class="oln"><input class="nm onm" id="onm" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Ton nom" aria-label="Ton nom"><em class="olt"></em></span></span><button class="btn role ofix" disabled></button>';inp=row.querySelector("#onm");inp.value=ONM||""}
-      var cwe=row.querySelector(".cw"),ti=titreDe(k),te=row.querySelector(".olt");if(cwe._h!==cw){cwe._h=cw;cwe.innerHTML=cw}if(te.textContent!==ti)te.textContent=ti;cwe.querySelector(".mb").classList.add("tou");
-      inp.readOnly=!!rd&&!att&&!!nomLigne(s.n);nmTient(inp);var bt=row.querySelector("button.role");bt.textContent=lab;bt.className="btn role ofix"+(rd?" ordy":"");
-    }else{var h='<span><span class="cw">'+cw+'</span>'+(!s?"Libre":s.t==="b"?"Au hasard":'<span class="oln">'+nomH(s.n||("Joueur "+(i+1)))+'<em class="olt">'+titreDe(k)+'</em></span>')+'</span><button class="btn role oseat'+(act?"":" ofix")+(rd?" ordy":"")+'" data-k="'+k+'"'+(act?"":" disabled")+'>'+lab+'</button>';
-      if(row._h!==h){row._h=h;row.innerHTML=h}}
-    avMet(row.querySelector(".mb"),s&&s.t==="h"?k:null);
-  });
+    var s=NET.seats[k],rd,o;if(att&&s&&s.rep)s=null;rd=!!s&&s.t==="h"&&(att?NET.re[k]==="y":!!s.r);
+    if(!s){o=w>0?{k:k,att:1,plus:1,x:seul}:{k:k,vide:1,plus:seul};w--}
+    else if(s.t==="b"){bots++;o={k:k,nom:nomSal(k),niv:s.x?xpNiv(s.x):0,x:seul,tou:seul}}
+    else{o={k:k,ok:rd,hote:k===HOSTK,niv:xpNiv(k===me?XP:s.x||0),tou:k===me&&!rd&&!att,nom:s.n||"Joueur "+(i+1)};if(k===me){o.inp="onm";o.moi=1;o.ph="Ton nom";o.val=ONM||"";o.fixe=rd&&!att&&!!nomLigne(s.n)}}
+    rdMet(i,o)});
+  salBas(seul,bots);
   emBarre(card.querySelector(".embar"),me);salonEntre();
   var rb=$("#orb"),rh=roundBtns(NET.rounds,NET.host);if(rb&&rb.innerHTML!==rh){rb.innerHTML=rh;dureeDit(NET.rounds)}
   lobbyStat();
   if(!NET.tick)NET.tick=setInterval(lobbyStat,250);
 }
 var COPT=0;
-function salonMot(){var e=$("#omot");if(e&&!COPT)e.textContent=NET.host?"Touche le code pour le copier.":attendProchaine()?"Tu joueras la prochaine partie.":"Tu es dans la partie."}
+function salonMot(){var e=$("#omot");if(e&&!COPT)e.textContent=attendProchaine()?"Tu joueras la prochaine partie.":"Code du salon"}
 function codeCopie(){
-  if(!NET||!NET.host)return;var c=NET.code;function fait(){var e=$("#omot");if(!e)return;e.textContent="Copié !";clearTimeout(COPT);COPT=setTimeout(function(){COPT=0;if(NET)salonMot()},1600)}
+  if(!NET)return;var c=NET.code;function fait(){var e=$("#omot");if(!e)return;e.textContent="Copié !";clearTimeout(COPT);COPT=setTimeout(function(){COPT=0;if(NET)salonMot()},1600)}
   function vieux(){var z=document.createElement("textarea"),ok=false;z.value=c;z.readOnly=true;z.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(z);z.select();try{ok=document.execCommand("copy")}catch(e){}z.remove();if(ok)fait()}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c).then(fait,vieux);else vieux();
 }
@@ -5317,6 +5295,7 @@ function lobbyStat(){
   if(!mine&&!nomPasse())txt="Ce nom ne passe pas. Choisis-en un autre.";
   else if(att)txt=reLeft()>0?"La partie commence dans "+Math.max(1,Math.ceil(reLeft()/1000))+"…":String(ONM||"").trim()?"En attente des autres joueurs…":"Écris ton nom en attendant.";
   else if(NET.cdOn)txt="Tout le monde est prêt ! La partie commence dans "+Math.max(1,Math.ceil((CDMS-(performance.now()-NET.cdT0))/1000))+"…";
+  else if(NET.att)txt=NET.att>1?"On attend encore "+NET.att+" amis. Donne-leur le code !":"On attend encore un ami. Donne-lui le code !";
   else if(hum<2)txt=NET.host?"Il faut au moins 2 joueurs pour commencer (les bots ne comptent pas).":"En attente d’autres joueurs…";
   else if(!mine)txt="Écris ton nom et touche « Prêt ».";
   else txt="En attente que tout le monde soit prêt…";
@@ -5358,7 +5337,7 @@ function onlineJoin(neuf){
 
 
 var REGLES=1;
-var GAME_VERSION="3.2.0",CHANGELOG=[{"v": "3.2.0", "notes": {"Mode multijoueur": ["La revanche attend que tout le monde soit là", "La Ruée à plusieurs : mon doigt ne change plus ton choix", "Une petite mise à jour ne sépare plus la famille", "Trois forces de bots en ligne aussi"], "Jeu global": ["La Ruée : un choc vole 50 points, et on peut se revoler", "15 bouderies : boude quand tu perds !", "Garde le doigt sur un consommable : son effet en vidéo", "Bot facile, moyen ou fort", "Ta carte et ta prochaine récompense, au salon", "La main montre le meilleur coup", "Les défis du jour durent jusqu’à 3 h du matin", "Chaque nouveau nom a droit à l’aide", "Le bandeau des récompenses s’enlève en le touchant", "Les grosses lettres d’Android sont suivies", "Le jeu s’ouvre plus vite, et il est plus léger", "15 bogues corrigés"], "Sécurité": ["En ligne, personne ne peut parler à ta place", "Seul l’hôte peut fermer son salon"]}}, {"v": "3.1.0", "notes": {"Mode multijoueur": ["Ton avatar, ton fond et ton titre, vus par tous", "Un ami peut entrer dès la page de fin", "L’hôte s’en va : la revanche part quand même", "Absent plus d’une minute : tu retrouves ta partie", "Un filtre refuse les gros mots dans les noms"], "Jeu global": ["Un tutoriel : une partie avec le Professeur", "100 niveaux, une récompense à chacun", "15 modificateurs : choisis le tien avant chaque manche", "« Personnaliser » : avatars, fonds, titres et phrases", "4 nouvelles apparences : Cinéma, Espace, Arcade et Temple perdu", "Trois défis par jour, un bonus par étoile", "Deux grands tiroirs : consommables et émotes", "Touche un joueur pour voir sa fiche", "Nouveaux prix : de 2 à 10 crédits", "Des bots bien plus forts", "Plusieurs Ruées possibles dans une manche", "27 succès et 15 célébrations", "Plus léger : le téléphone travaille moins", "Le carnet est retiré"]}}, {"v": "3.0.0", "notes": {"Mode multijoueur": ["L’hôte peut partir, la partie continue", "Émotes et phrases au salon et à la fin", "« À toi ! » et absences annoncées", "Cocarde « H » dorée pour l’hôte"], "Jeu global": ["La Ruée : BIZBILLE au complet, tout tombe et on se vole", "Arrivées : 100, 200… jusqu’à 500, peu importe la couleur", "La pièce sur ta case est à toi", "Plus une case porte de billes, plus vite elle casse ; à 4, tout de suite", "Garde le doigt sur une case : tu vois la chute", "Deux tiroirs : tes émotes, tes consommables", "Défis du jour : 3 étoiles à gagner en jouant", "Podium, gazette et coup de la partie", "18 succès et 6 émotes à gagner", "Bots avec du caractère, et un bot facile", "Première partie guidée et « Comment jouer »", "Reprends ta partie là où tu l’as laissée", "Traînées de couleur, bruitages, décors, caméra de près", "Jeu plus léger : le téléphone chauffe moins"], "Sécurité": ["Une mise à jour ratée ne bloque plus le jeu"]}}, {"v": "2.5.0", "notes": {"Jeu global": ["Lance-pierre : l’argent ou l’or sous ta bille te paie", "Onde de choc : elle use les cases qu’elle touche", "Toujours 5 pièces sur le plateau", "Aucune case ne s’use au tout premier tour", "Jeu plus léger : moins de batterie et de chaleur"]}}, {"v": "2.4.1", "notes": {"Mode multijoueur": ["Retour possible dans ta partie, même si l’appli s’est fermée", "60 secondes pour revenir avant qu’un bot joue à ta place", "La partie continue même si l’hôte ne revient pas"]}}, {"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Lance-pierre et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}];
+var GAME_VERSION="3.3.0",CHANGELOG=[{"v": "3.3.0", "notes": {"Mode multijoueur": ["Un nouveau salon, plus simple", "« + Un ami » garde une place : on part quand il est là"], "Jeu global": ["Le même salon en local : ta place ne bouge plus", "Chaque bot a son visage et son niveau, proche du tien", "Un bot prend seulement les modificateurs de son niveau", "Le même nom partout, en ligne ou non"]}}, {"v": "3.2.0", "notes": {"Mode multijoueur": ["La revanche attend que tout le monde soit là", "La Ruée à plusieurs : mon doigt ne change plus ton choix", "Une petite mise à jour ne sépare plus la famille", "Trois forces de bots en ligne aussi"], "Jeu global": ["La Ruée : un choc vole 50 points, et on peut se revoler", "15 bouderies : boude quand tu perds !", "Garde le doigt sur un consommable : son effet en vidéo", "Bot facile, moyen ou fort", "Ta carte et ta prochaine récompense, au salon", "La main montre le meilleur coup", "Les défis du jour durent jusqu’à 3 h du matin", "Chaque nouveau nom a droit à l’aide", "Le bandeau des récompenses s’enlève en le touchant", "Les grosses lettres d’Android sont suivies", "Le jeu s’ouvre plus vite, et il est plus léger", "15 bogues corrigés"], "Sécurité": ["En ligne, personne ne peut parler à ta place", "Seul l’hôte peut fermer son salon"]}}, {"v": "3.1.0", "notes": {"Mode multijoueur": ["Ton avatar, ton fond et ton titre, vus par tous", "Un ami peut entrer dès la page de fin", "L’hôte s’en va : la revanche part quand même", "Absent plus d’une minute : tu retrouves ta partie", "Un filtre refuse les gros mots dans les noms"], "Jeu global": ["Un tutoriel : une partie avec le Professeur", "100 niveaux, une récompense à chacun", "15 modificateurs : choisis le tien avant chaque manche", "« Personnaliser » : avatars, fonds, titres et phrases", "4 nouvelles apparences : Cinéma, Espace, Arcade et Temple perdu", "Trois défis par jour, un bonus par étoile", "Deux grands tiroirs : consommables et émotes", "Touche un joueur pour voir sa fiche", "Nouveaux prix : de 2 à 10 crédits", "Des bots bien plus forts", "Plusieurs Ruées possibles dans une manche", "27 succès et 15 célébrations", "Plus léger : le téléphone travaille moins", "Le carnet est retiré"]}}, {"v": "3.0.0", "notes": {"Mode multijoueur": ["L’hôte peut partir, la partie continue", "Émotes et phrases au salon et à la fin", "« À toi ! » et absences annoncées", "Cocarde « H » dorée pour l’hôte"], "Jeu global": ["La Ruée : BIZBILLE au complet, tout tombe et on se vole", "Arrivées : 100, 200… jusqu’à 500, peu importe la couleur", "La pièce sur ta case est à toi", "Plus une case porte de billes, plus vite elle casse ; à 4, tout de suite", "Garde le doigt sur une case : tu vois la chute", "Deux tiroirs : tes émotes, tes consommables", "Défis du jour : 3 étoiles à gagner en jouant", "Podium, gazette et coup de la partie", "18 succès et 6 émotes à gagner", "Bots avec du caractère, et un bot facile", "Première partie guidée et « Comment jouer »", "Reprends ta partie là où tu l’as laissée", "Traînées de couleur, bruitages, décors, caméra de près", "Jeu plus léger : le téléphone chauffe moins"], "Sécurité": ["Une mise à jour ratée ne bloque plus le jeu"]}}, {"v": "2.5.0", "notes": {"Jeu global": ["Lance-pierre : l’argent ou l’or sous ta bille te paie", "Onde de choc : elle use les cases qu’elle touche", "Toujours 5 pièces sur le plateau", "Aucune case ne s’use au tout premier tour", "Jeu plus léger : moins de batterie et de chaleur"]}}, {"v": "2.4.1", "notes": {"Mode multijoueur": ["Retour possible dans ta partie, même si l’appli s’est fermée", "60 secondes pour revenir avant qu’un bot joue à ta place", "La partie continue même si l’hôte ne revient pas"]}}, {"v": "2.4.0", "notes": {"Jeu global": ["Nouvelles apparences : Fête foraine et Vitrail", "Apparences à débloquer avec tes victoires", "Une image de chaque apparence dans leur menu", "Bumpers en pentagone et cases en trapèze", "Rebonds plus variés", "Le bouton ☰ referme aussi le menu"]}}, {"v": "2.3.0", "notes": {"Mode multijoueur": ["Retour plus stable après une absence"], "Jeu global": ["Nouveaux consommables : Lance-pierre et Bille d’or", "Un crédit chacun au départ", "Bombe et onde de choc à poser où tu veux", "Pickpocket plus patient et plus gourmand", "Bonus d’impact plus justes", "Arrivée : 100, 200, puis 300 points", "Argent et or multipliés par tes billes", "Cadre lumineux de la couleur de la roue", "Roue et deck rangés dans les bords du plateau", "Rebonds un peu moins prévisibles", "Menu ☰ sur toutes les pages"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.2.0", "notes": {"Mode multijoueur": ["Émotes"], "Jeu global": ["Cases usées, en argent et en or", "Pièces, crédits et 5 consommables", "Bonus d’impact qui vole des points", "Roue avec des zones « toutes les couleurs »", "Relance après une case reconstruite", "Nouveau deck en bas du plateau", "Veille de l’écran permise dans les menus"], "Sécurité": ["Crédits et consommables vérifiés en ligne"]}}, {"v": "2.1.1", "notes": {"Jeu global": ["Meilleure visibilité des billes arrivées", "Indication de tour plus claire", "Démarrage plus rapide", "Moins de batterie utilisée"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "2.1.0", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne", "Meilleure réactivité des actions du mode en ligne", "Nouvelle appli Android requise"], "Jeu global": ["Restructuration des boutons de navigation du jeu"], "Sécurité": ["Mises à jour mieux protégées"]}}, {"v": "2.0.0", "notes": {"Mode multijoueur": ["Connexion plus stable", "Hôte plus facile à reconnaître"], "Jeu global": ["Plateau agrandi : 7 colonnes, 9 étages", "Deux nouvelles couleurs de billes", "Parties en 1, 3 ou 5 manches", "Points et combos", "Nouvelles règles : case obligatoire, case à reconstruire"]}}, {"v": "1.1.2", "notes": {"Mode multijoueur": ["Amélioration de la fluidité du mode en ligne"], "Jeu global": ["Démarrage plus rapide"], "Sécurité": ["Mode en ligne mieux protégé"]}}, {"v": "1.1.1", "notes": {"Mode multijoueur": ["Au moins 2 joueurs pour commencer"], "Jeu global": ["Confirmation avant de quitter", "Nouvel effet d’impact (Plastique)", "Écran bloqué à la verticale (Android)"]}}, {"v": "1.1.0", "notes": {"Mode multijoueur": ["Code pour rejoindre une partie", "Revanche"], "Jeu global": ["Nouvel accueil et nouveau menu", "Apparences Plastique et Black light", "Tuiles qui se cassent", "Écran toujours allumé"]}}, {"v": "1.0.0", "notes": {"Mode multijoueur": ["Jeu en ligne"], "Jeu global": ["Première version installable", "Mises à jour automatiques"]}}];
 
 
 
@@ -10048,9 +10027,10 @@ function bulleDit(p,t){
 
 
 function emAncre(p){
-  var e=SCR==="lobby"?card.querySelector('.olrow i.mb[data-k="'+p+'"]'):SCR==="fin"?card.querySelector('[data-em="'+p+'"]')||card.querySelector('#rel i.mb[data-k="'+p+'"]'):players&&players.indexOf(p)>=0?pastille(p):null,r=e&&e.getBoundingClientRect(),R;if(!r||!r.width)return null;
+  var e=SCR==="lobby"?card.querySelector('.rd i.mb[data-k="'+p+'"]'):SCR==="fin"?card.querySelector('[data-em="'+p+'"]')||card.querySelector('#rel i.mb[data-k="'+p+'"]'):players&&players.indexOf(p)>=0?pastille(p):null,r=e&&e.getBoundingClientRect(),R;if(!r||!r.width)return null;
   if(e.classList.contains("pc"))return {x:r.left+(e.classList.contains("cur")?Math.min(r.width/2,46):r.width/2),y:r.bottom+13+(AVI&&AVI.className==="jeu on"?AVI.offsetHeight+2:0),cote:"bas",w:players.length>3?82:96};
   if(e.dataset.em)return {x:r.left+r.width/2,y:r.top-10,cote:"haut",w:76};
+  if(SCR==="lobby")return {x:r.left+r.width/2,y:r.top-8,cote:"haut",w:72};
   R=e.closest(".row").getBoundingClientRect();return {x:R.right-2,y:R.top+R.height/2,cote:"dr",w:56}}
 
 function bullesPlace(){
@@ -11125,7 +11105,7 @@ function emSeulVa(t){BARF=0;var vif=EML.length>0,L=emListe(),c=NET&&NET.me?col(N
 function salonEntre(){
   var S={},me=SALN;NET.ord.forEach(function(k){var s=NET.seats[k];if(s&&s.t==="h"&&s.id)S[s.id]=k});SALN={c:NET.code,s:S};if(!me||me.c!==NET.code)return;
   if(Object.keys(me.s).some(function(id){return !S[id]&&id!==NET.id}))son("absent");
-  Object.keys(S).forEach(function(id){if(me.s[id]||id===NET.id)return;son("salonToc");var b=card.querySelector('.olrow i.mb[data-k="'+S[id]+'"]');if(b&&b.animate&&!RM)b.animate([{transform:"scale(.2)"},{transform:"scale(1.35)",offset:.5},{transform:"scale(.92)",offset:.75},{transform:"none"}],{duration:460,easing:"ease-out"})})}
+  Object.keys(S).forEach(function(id){if(me.s[id]||id===NET.id)return;son("salonToc");var b=card.querySelector('.rd i.mb[data-k="'+S[id]+'"]');if(b&&b.animate&&!RM)b.animate([{transform:"scale(.2)"},{transform:"scale(1.35)",offset:.5},{transform:"scale(.92)",offset:.75},{transform:"none"}],{duration:460,easing:"ease-out"})})}
 
 function finPhrases(){if(SCR!=="fin"||!NET||!NET.on||card.querySelector(".phb"))return;card.insertAdjacentHTML("beforeend",PHBT);var b=card.lastChild;b.classList.add("coin","emx");b.addEventListener("click",function(){phrOuvre(!PHO,b,true)})}
 quand("ecran",function(n){phrOuvre(false);EML=EML.filter(function(o){if(o.r||SCR==="jeu"&&o.el.parentNode===FX)return true;o.el.remove();return false});if(n==="fin")setTimeout(finPhrases,0)});
@@ -11286,7 +11266,88 @@ EMPLUS.glacon=function(x,R,t,c,B){
 
 
 
-function salonVides(){if(SCR!=="salon")return;card.querySelectorAll(".row[data-s]").forEach(function(r){r.classList.toggle("vide",roles[SEATK[+r.dataset.s]]==="off")});dureeDit(NROUNDS)}
+
+
+
+
+
+
+var FORCES=["facile","moyen","bot"],FORN={facile:"Facile",moyen:"Moyen",bot:"Fort"},FORD={facile:[-8,-3],moyen:[-2,2],bot:[3,8]},BOTP=[],BOTX={},BOTAD={},RDI=0;
+var RDOK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',RDX='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+function forceBots(){var f=lit("force");return FORCES.indexOf(f)>=0?f:VICT?"moyen":"facile"}
+function unBot(r){return FORCES.indexOf(r)>=0}
+function botNeuf(f,pris){
+  var L=Object.keys(CARA).filter(function(c){return !!CARA[c].doux===(f==="facile")&&!CARA[c].seul&&pris.indexOf(c)<0}),N=L.filter(function(c){return !Object.keys(BOTA).some(function(i){return BOTA[i]===c})}),a=FORD[f][0],d=a+rnd(FORD[f][1]-a+1);
+  if(N.length)L=N;return {c:L[rnd(L.length)]||"",d:d||(Math.random()<.5?-1:1)}}
+function botBon(b,f){return !!b.c&&CARA.hasOwnProperty(b.c)&&!!CARA[b.c].doux===(f==="facile")&&typeof b.d==="number"&&b.d>=FORD[f][0]&&b.d<=FORD[f][1]}
+function nivHumains(){
+  var m=NIVM;if(NET&&NET.on)NET.ord.forEach(function(k){var s=NET.seats[k];if(s&&(s.t==="h"||s.rep))m=Math.min(m,xpNiv(k===NET.me?XP:okE(s.x,1e7)))});
+  else if(SEATK.some(function(k){return roles[k]==="human"}))m=xpNiv(XP);return m}
+function botNiv(d){return Math.max(1,Math.min(NIVM,nivHumains()+d))}
+function botXp(d){var n=botNiv(d),a=xpDuNiv(n);return Math.max(1,a+Math.floor((n<NIVM?xpDuNiv(n+1)-a:0)*((d+20)*37%89)/100))}
+function salBots(){
+  var f=forceBots();SEATK.forEach(function(k,i){if(!unBot(roles[k])){BOTP[i]=null;return}roles[k]=f;if(!BOTP[i]||!botBon(BOTP[i],f))BOTP[i]=null});
+  SEATK.forEach(function(k,i){if(unBot(roles[k])&&!BOTP[i])BOTP[i]=botNeuf(f,BOTP.filter(Boolean).map(function(b){return b.c}))})}
+function netBots(){
+  var f=forceBots(),B=NET.ord.map(function(k){return NET.seats[k]}).filter(function(s){return s&&s.t==="b"&&!s.rep});
+  B.forEach(function(s){if(f==="facile")s.f=1;else if(f==="moyen")s.f=2;else delete s.f;if(!botBon(s,f))s.c=""});
+  B.forEach(function(s){if(!s.c){var n=botNeuf(f,B.map(function(b){return b.c}));s.c=n.c;s.d=n.d}s.x=botXp(s.d)})}
+function salCara(k){var s=NET&&NET.on?NET.seats[k]:BOTP[SEATK.indexOf(k)];return s&&s.c||""}
+function moiEnPremier(){
+  var i=SEATK.map(function(k){return roles[k]}).indexOf("human"),a,n,L;
+  if(i>0){a=SEATK[0];SEATK[0]=SEATK[i];SEATK[i]=a;n=NM.s0;NM.s0=NM["s"+i];NM["s"+i]=n;L=[0,1,2,3].map(placeAvatar);a=L[0];L[0]=L[i];L[i]=a;CARTE.b=L;gardeO("carte",CARTE);gardeO("noms",NM);gardeO("couleurs",SEATK);TABV=false;tableeGarde()}
+  else if(i<0){roles[SEATK[0]]="human";tableeGarde()}
+  if(!String(NM.s0||"").trim()&&String(ONM||"").trim()){NM.s0=String(ONM).trim().slice(0,14);gardeO("noms",NM)}
+  if(!lit("force")&&!TABV){a=SEATK.map(function(k){return roles[k]}).filter(unBot)[0];if(a)garde("force",a)}}
+
+function salHTML(enl){
+  return '<div class="rds">'+[0,1,2,3].map(function(i){return '<div class="rd" data-s="'+i+'"></div>'}).join("")+'</div><div class="rda"><button type="button" class="btn rdh" id="rdami">+ Un '+(enl?"ami":"humain")+'</button><button type="button" class="btn" id="rdbot">+ Un bot</button></div>'+
+    '<div class="rdf"><span class="mlab">Force des bots</span><div class="rdg">'+FORCES.map(function(f){return '<button type="button" class="btn rb fo" data-f="'+f+'"><span>'+FORN[f]+'</span><small></small></button>'}).join("")+'</div></div>'}
+function rdMet(i,o){
+  var r=card.querySelector('.rd[data-s="'+i+'"]'),s,h,e;if(!r)return;s=' data-s="'+i+'"';
+  h='<span class="rdb">'+(o.vide||o.att?'<button type="button" class="rdv"'+s+(o.plus?"":" disabled")+' aria-label="'+(o.att?"On attend un ami":"Place libre")+'">'+(o.att?"…":o.plus?"+":"")+'</button>':
+    '<button type="button" class="rdm"'+s+(o.tou?"":" disabled")+' aria-label="Sa couleur"><i class="mb" data-k="'+o.k+'" style="'+mbStyle(o.k)+'"></i></button>')+(o.hote?HOTB:"")+(o.ok?'<span class="rdo" role="img" aria-label="Prêt">'+RDOK+'</span>':"")+
+    (o.x?'<button type="button" class="rdx"'+s+' aria-label="Enlever">'+RDX+'</button>':"")+'</span>'+
+    (o.inp?'<input class="nm" id="'+o.inp+'"'+(o.inp==="onm"?"":s)+' maxlength="14" autocomplete="off" spellcheck="false" placeholder="'+o.ph+'" aria-label="'+(o.moi?"Ton nom":"Nom du joueur "+(i+1))+'">':'<b class="rdn">'+(o.att?"Ami":o.vide?"Libre":nomH(o.nom))+'</b>')+
+    (o.niv?nivHTML(o.niv):'<small class="rdt">'+(o.att?"On l’attend":"")+'</small>');
+  if(r._h!==h){r._h=h;r.innerHTML=h;e=r.querySelector(".nm");if(e)e.value=o.val||"";nmTient(e||r.querySelector(".rdn"))}
+  e=r.querySelector(".nm");if(e)e.readOnly=!!o.fixe;avMet(r.querySelector(".mb"),o.vide||o.att?null:o.k)}
+function salLibres(){
+  if(SCR==="lobby")return NET.ord.map(function(k,i){return NET.seats[k]?-1:i}).filter(function(i){return i>=0}).slice(NET.att||0);
+  return [0,1,2,3].filter(function(i){return roles[SEATK[i]]==="off"})}
+function salBas(seul,bots){
+  var l=salLibres().length,f=forceBots(),a=card.querySelector(".rda"),z=card.querySelector(".rdf");if(!a)return;a.hidden=!seul;z.hidden=!seul||!bots;$("#rdami").disabled=$("#rdbot").disabled=!l;
+  z.querySelectorAll(".fo").forEach(function(b){var q=b.dataset.f,x=botNiv(FORD[q][0]),y=botNiv(FORD[q][1]),t="niv. "+x+(y>x?" à "+y:""),e=b.lastChild;b.classList.toggle("on",q===f);b.setAttribute("aria-pressed",String(q===f));if(e.textContent!==t)e.textContent=t})}
+function salMaj(){
+  if(SCR!=="salon")return;salBots();var bots=0;
+  SEATK.forEach(function(k,i){var r=roles[k],b=unBot(r);if(b)bots++;
+    rdMet(i,r==="off"?{k:k,vide:1,plus:1}:b?{k:k,tou:1,x:1,nom:nomSal(k),niv:botNiv(BOTP[i].d)}:{k:k,tou:1,x:i>0,moi:!i,inp:"nm-"+i,val:NM["s"+i]||"",ph:i?"Joueur "+(i+1):"Ton nom",niv:i?0:xpNiv(XP)})});
+  salBas(true,bots)}
+function nomSal(k){var c=CARA[salCara(k)];return c?c.n.replace(/^L[ae] /,""):"Bot"}
+
+function salEnl(){return SCR==="lobby"&&!!NET&&NET.host&&!NET.live&&!NET.re}
+function salBot(i){var L=salLibres();if(L.indexOf(i)<0)i=L[0];if(i===undefined)return;son("bulle");
+  if(salEnl()){NET.seats[NET.ord[i]]={t:"b"};netSeats()}else if(SCR==="salon"){if(i===TABB)TABV=false;roles[SEATK[i]]=forceBots();tableeGarde();salMaj()}}
+function salAmi(){var i=salLibres()[0];if(i===undefined)return;son("bulle");
+  if(salEnl()){NET.att=(NET.att||0)+1;netSeats();codeCopie()}else if(SCR==="salon"){if(i===TABB)TABV=false;roles[SEATK[i]]="human";tableeGarde();salMaj()}}
+function salEnleve(i){var k=(SCR==="lobby"?NET.ord:SEATK)[i],s;if(!k)return;son("bulle");
+  if(salEnl()){s=NET.seats[k];if(!s)NET.att=Math.max(0,(NET.att||0)-1);else if(s.t==="b")NET.seats[k]=null;else return;netSeats()}
+  else if(SCR==="salon"&&i){if(i===TABB)TABV=false;roles[k]="off";BOTP[i]=null;tableeGarde();salMaj()}}
+function salForce(f){if(FORCES.indexOf(f)<0||f===forceBots())return;garde("force",f);if(salEnl())netSeats();else if(SCR==="salon"){salMaj();tableeGarde()}}
+function salPris(c){return SCR==="lobby"?!!NET.seats[c]:SEATK.indexOf(c)>=0&&roles[c]!=="off"}
+function rdDlg(i){
+  var enl=SCR==="lobby",k=(enl?NET.ord:SEATK)[i],moi=enl?k===NET.me:!i,h=enl?moi:roles[k]==="human";if(!k)return;RDI=i;
+  dlg('<h2 class="ah">'+(moi?"Ta couleur":"Sa couleur")+'</h2><div class="rdc">'+K.map(function(c){return '<button type="button" class="rdk'+(c===k?" on":"")+'" data-c="'+c+'"'+(c!==k&&salPris(c)?" disabled":"")+' aria-label="'+escH(C[c].n)+'"><i class="mb" style="'+mbStyle(c)+'"></i></button>'}).join("")+'</div>'+
+    (h?'<button class="btn go" id="rdav">'+(moi?"Mon avatar":"Son avatar")+'</button>':"")+'<button class="btn gb" id="dlgok">Fermer</button>',"rd")}
+function salCouleur(i,c){
+  if(SCR==="lobby"){if(!NET||NET.live||NET.re)return;var k=NET.ord[i],s=NET.seats[k];if(k===NET.me&&!NET.host){if(!s||!s.r)NET.T.ev("lob",{c:c});return}if(NET.host&&(k===NET.me&&!s.r||s&&s.t==="b")&&netRecolor(k,c))netSeats();return}
+  var a=SEATK[i],j=SEATK.indexOf(c),r=roles[a];if(SCR!=="salon"||c===a||K.indexOf(c)<0||salPris(c))return;
+  if(j>=0){SEATK[j]=a;roles[a]="off"}else delete roles[a];SEATK[i]=c;roles[c]=r;gardeO("couleurs",SEATK);tableeGarde();salMaj();macDes()}
+dlgw.addEventListener("click",function(e){if(DLGK!=="rd"||!e.target.closest)return;var b=e.target.closest(".rdk");if(b){if(b.disabled)return;son("bulle");dlgClose();salCouleur(RDI,b.dataset.c);return}if(e.target.id==="rdav"){if(SCR==="lobby")prsDlg(0,true);else plaDlg(RDI)}});
+function salClic(t){
+  var b=t.closest&&t.closest(".rdx,.rdv,.rdm,.fo,#rdami,#rdbot,#ocop");if(!b||SCR!=="salon"&&SCR!=="lobby")return false;if(b.disabled)return true;var i=+b.dataset.s;
+  if(b.id==="rdami")salAmi();else if(b.id==="rdbot")salBot();else if(b.id==="ocop")codeCopie();else if(b.classList.contains("fo"))salForce(b.dataset.f);else if(b.classList.contains("rdx"))salEnleve(i);
+  else if(b.classList.contains("rdm"))rdDlg(i);else if(SCR==="lobby"&&b.textContent==="…")codeCopie();else salBot(i);return true}
 function dureeDit(n){card.querySelectorAll(".mdur").forEach(function(e){e.textContent="environ "+6*n+" min"})}
 
 
@@ -12634,17 +12695,17 @@ function botCara(p){return roles[p]==="bot"&&CARA[BOTC[p]]||NEUTRE}
 function botNom(p){return roles[p]==="bot"&&CARA[BOTC[p]]?CARA[BOTC[p]].n:""}
 function nomCourt(p){var n=pname(p),b=botNom(p);return b&&n===b?n.replace(/^L[ae] /,""):n}
 function okCara(o){var r={};if(o&&typeof o==="object")K.forEach(function(k){if(typeof o[k]==="string"&&CARA.hasOwnProperty(o[k]))r[k]=o[k]});return r}
-function nomVide(i,r){return r==="bot"||r==="facile"||r==="moyen"?"Au hasard":"Joueur "+(i+1)}
 
 function salonGarde(f){salonRend();SALON=JSON.parse(JSON.stringify(roles));f();SALJ=JSON.stringify(roles)}
 function salonRend(){if(SALON&&JSON.stringify(roles)===SALJ)roles=SALON;SALON=null;tabBot()}
 function botsTirage(){
-  var enl=!!(NET&&NET.on),ord=enl?NET.ord:SEATK,pris={};BOTC={};
+  var enl=!!(NET&&NET.on),ord=enl?NET.ord:SEATK,pris={};BOTC={};BOTX={};
   function tire(){ord.forEach(function(k,i){
     var s=enl?NET.seats[k]:null,f=enl?s&&s.f===1:roles[k]==="facile";if(enl?!s||s.t!=="b"||s.rep:roles[k]!=="bot"&&roles[k]!=="moyen"&&!f)return;
-    var L=Object.keys(CARA).filter(function(c){return !!CARA[c].doux===!!f&&!pris[c]&&!CARA[c].seul}),N=L.filter(function(c){return c!==BOTA[i]}),c=BOTRV&&L.indexOf(BOTA[i])>=0?BOTA[i]:(N.length?N:L)[rnd((N.length?N:L).length)];
-    pris[c]=1;BOTC[k]=BOTA[i]=c;roles[k]="bot";if(enl)NET.names[k]=CARA[c].n})}
-  if(enl)tire();else salonGarde(tire);BOTRV=false;
+    var L=Object.keys(CARA).filter(function(c){return !!CARA[c].doux===!!f&&!pris[c]&&!CARA[c].seul}),N=L.filter(function(c){return c!==BOTA[i]}),v=enl?s.c:BOTP[i]&&BOTP[i].c,re=BOTRV&&L.indexOf(BOTA[i])>=0,c=re?BOTA[i]:v&&L.indexOf(v)>=0?v:(N.length?N:L)[rnd((N.length?N:L).length)];
+    if(enl){delete s.c;if(!s.x)s.x=botXp(typeof s.d==="number"?s.d:0);NET.names[k]=CARA[c].n}else{if(!re||BOTAD[i]===undefined)BOTAD[i]=BOTP[i]&&!re?BOTP[i].d:botNeuf(f?"facile":roles[k]==="moyen"?"moyen":"bot",[]).d;BOTX[k]=botXp(BOTAD[i])}
+    pris[c]=1;BOTC[k]=BOTA[i]=c;roles[k]="bot"})}
+  if(enl)tire();else salonGarde(tire);BOTRV=false;BOTP=[];
 }
 
 var BOTRV=false,BOTRU=false;
@@ -13009,6 +13070,7 @@ function nivCadeaux(v){
   if(!G.length)return;SUCF.push({v:xpNiv(XP),g:G});if(!FFW)setTimeout(sucAnnonce,0)}
 function xpNet(k,x){var s=NET.seats[k];x=okE(x,1e7);if(!s||xpNiv(x)<=xpNiv(s.x||0))return;s.x=x;NET.T.ev("xp",{p:k,x:x});nivMaj()}
 function xpDe(k){
+  if(roles[k]==="bot"){if(BOTC[k]==="prof")return null;var z=NET&&NET.on?NET.seats[k]&&NET.seats[k].x:BOTX[k];return z?okE(z,1e7):null}
   if(roles[k]!=="human")return null;if(NET&&NET.on)return k===NET.me?XP:NET.seats[k]?okE(NET.seats[k].x,1e7):null;
   return K.indexOf(k)>=0&&SEATK.filter(function(q){return roles[q]==="human"})[0]===k?XP:null}
 function nivHTML(n){return '<b class="nv" aria-label="niveau '+n+'">'+n+'</b>'}
@@ -13931,7 +13993,7 @@ function carteDe(p){
   return {a:placeAvatar(SEATK.indexOf(p)),f:0,t:-1,v:0}}
 function carteMoi(){return SEATK.filter(function(q){return roles[q]==="human"})[0]}
 function placeAvatar(i){return carteBon(CARTE.b&&CARTE.b[i],function(n){return avCle(n)&&aMoi(avDon(n))})}
-function carteBot(p){var c=SCR==="salon"||SCR==="lobby"?null:CARA[BOTC[p]];return c?{a:avNum(c.av),f:0,t:-1,v:0}:CVIDE}
+function carteBot(p){var c=CARA[SCR==="salon"||SCR==="lobby"?salCara(p):BOTC[p]];return c?{a:avNum(c.av),f:0,t:-1,v:0}:CVIDE}
 function titreDe(p){var t=carteDe(p).t;return t<0?"":TITL[t]}
 
 
@@ -14020,11 +14082,10 @@ function prsVue(){var C=maCarte();["a","f","t"].forEach(function(k){if(PRE[k]!==
 function prsCarteDes(){
   var e=dlgc.querySelector(".pca"),C=prsVue(),c=col(prsMoi()),f,x;if(!e)return;f=e.querySelector(".pcf");x=cfToile(f);if(!x)return;e.classList.toggle("fnd",!!C.f);if(C.f)cfPeint(x,f._w,f._h,C.f,c,RM?2.4:PRT/1000);avToile(e.querySelector(".pcv"),C.a,c);var i=e.querySelector(".pcn i"),t=TITL[C.t];if(i.textContent!==t)i.textContent=t}
 
-function macHTML(){return '<button type="button" id="mac" aria-label="Ma carte. Toucher : Personnaliser"><span class="mac1"></span><span class="mac2"><canvas></canvas><span><small></small><b></b></span></span></button>'}
+function macHTML(){return '<button type="button" id="mac" aria-label="Ma prochaine récompense. Toucher : Personnaliser"><span class="mac2"><canvas></canvas><span><small></small><b></b></span></span></button>'}
 function macDes(){
-  var e=$("#mac"),w,h,a,c,f,x,C,n,s,b,i;if(!e||SCR!=="salon")return;w=Math.min(340,e.parentNode.clientWidth-parseFloat(getComputedStyle(e.parentNode).paddingLeft)-parseFloat(getComputedStyle(e.parentNode).paddingRight));h=Math.round(w*.42);e.style.height=h+"px";e.classList.toggle("pt",h<134);e.classList.toggle("tout",xpNiv(XP)>=NIVM);
-  a=e.firstChild;h=prsCarte();if(a._h!==h){a._h=h;a.innerHTML=h}C=maCarte();c=col(prsMoi());f=a.querySelector(".pcf");x=cfToile(f);if(x){a.firstChild.classList.toggle("fnd",!!C.f);if(C.f)cfPeint(x,f._w,f._h,C.f,c,2.4)}avToile(a.querySelector(".pcv"),C.a,c);a.querySelector(".pcn i").textContent=TITL[C.t]||"";
-  n=xpNiv(XP);s=e.lastChild;s.hidden=n>=NIVM;if(n>=NIVM)return;i=nivCadeau(n+1);s.querySelector("small").textContent="Prochaine récompense dans "+fmtPts(xpDuNiv(n+1)-XP)+"\u00a0XP";b=s.querySelector("b");b.textContent=guTypo(donNom2(i));b.style.fontSize="";
+  var e=$("#mac"),n,s,b,i;if(!e||SCR!=="salon"&&SCR!=="lobby"||e._x===XP&&e._s===skin)return;e._x=XP;e._s=skin;
+  n=xpNiv(XP);s=e.lastChild;e.hidden=n>=NIVM;if(n>=NIVM)return;i=nivCadeau(n+1);s.querySelector("small").textContent="Prochaine récompense dans "+fmtPts(xpDuNiv(n+1)-XP)+"\u00a0XP";b=s.querySelector("b");b.textContent=guTypo(donNom2(i));b.style.fontSize="";
   if(b.scrollWidth>b.clientWidth)b.style.fontSize=Math.max(11,Math.floor(parseFloat(getComputedStyle(b).fontSize)*b.clientWidth/b.scrollWidth*10)/10)/TZ+"px";donImage(s.firstChild,44,i)}
 card.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#mac"))prsDlg(-1)});quand("reglage",function(k){if(k==="carte"||k==="apparence")macDes()});
 function cfToile(v){
@@ -14148,8 +14209,7 @@ nouvMaj();
 
 
 var PLI=0;
-function plaMaj(){macDes();
-  if(SCR!=="salon")return;card.querySelectorAll(".row[data-s] .mb").forEach(function(e){var k=e.dataset.k,h=roles[k]==="human";e.classList.toggle("tou",h);avMet(e,h?k:null)})}
+function plaMaj(){macDes();salMaj()}
 function plaDlg(i){
   if(SEATK[i]===carteMoi()){prsDlg(0,true);return}PLI=i;var a=placeAvatar(i),n=(NM["s"+i]||"").trim();
   dlg('<h2 class="ah">'+escH(n?"L’avatar "+deN(n):"Ton avatar")+'</h2><div class="scp pr0"><div class="prg">'+avTuile(0,!a,"Sa bille")+'</div>'+FAMI.map(function(f,j){return aMoi("F "+f)?prsTete(f)+'<div class="prg">'+AVF[f].map(function(k,q){return avTuile(8*j+q+1,8*j+q+1===a)}).join("")+'</div>':""}).join("")+'</div><button class="btn gb" id="dlgok">Fermer</button>',"pla");
@@ -14327,7 +14387,8 @@ function mdRetient(p,n){var v=litO("modif",{});if(!v||typeof v!=="object"||Array
 
 
 var MDBOT={voleuse:[SIECL,SURSO,SIECL,GARDE],banquier:[MIDAS,AIMAN,BFETE,GARDE],presse:[CHAPO,PIERR,ESCAL,LETOUR],casseur:[COGNE,POUDR,COGNE,AIMAN],doux:[LETOUR,ANGE,COVOI,BFETE,ESCAL,COGNE]};
-function mdBot(p){var c=BOTC[p],d=CARA[c]&&CARA[c].doux,L=MDBOT[d?"doux":c];return L&&(d||Math.random()<.75)?L[rnd(L.length)]:1+rnd(MODX)}
+function mdBot(p){var x=xpDe(p),n=x===null?NIVM:xpNiv(x),c=BOTC[p],d=CARA[c]&&CARA[c].doux,ok=function(i){return mdNiveau(i)<=n},L=(MDBOT[d?"doux":c]||[]).filter(ok),T=[],i;for(i=1;i<=MODX;i++)if(ok(i))T.push(i);
+  return L.length&&(d||Math.random()<.75)?L[rnd(L.length)]:d||!T.length?0:T[rnd(T.length)]}
 
 function mdMoi(){return seatOrder().filter(function(p){return roles[p]==="human"&&mine(p)})}
 function mdFixe(v){
@@ -16012,7 +16073,7 @@ function moteurChauffe(){
 }
 
 function engineFail(){lanDit("moteur",-1);engErr=true;var g=$("#go");if(g){g.disabled=true;g.textContent="Moteur indisponible"}var e=$("#err");if(e)e.textContent=ERRTXT;if(ONW)onlineBtn()}
-tableeLit();resize();requestAnimationFrame(frame);home();majStart();
+tableeLit();moiEnPremier();resize();requestAnimationFrame(frame);home();majStart();
 import("./rapier2d-det.mjs").catch(function(){ENG="o";return import("./rapier.mjs")}).then(function(mod){var R=mod.default||mod;return R.init().then(function(){RAPIER=R;engineReady()})}).catch(function(e){jErr(e,"moteur");engineFail()});
 demarre();
 })();
