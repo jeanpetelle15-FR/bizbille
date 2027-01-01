@@ -38,11 +38,12 @@ html,body{margin:0;height:100%;background:#6C3CF0;overflow:hidden}
 // Ce qu'il garde dans le téléphone (« bizbille-… ») : maj-info et maj-jeu (la version téléchargée la plus récente), avant-info et avant-jeu (celle d'avant), filet (son
 // carnet), avant-reglages (les réglages, tels qu'avant une version neuve). Ce fichier est dans l'appli : il ne change qu'avec elle. Garder BZLANCEUR tel quel.
 (function(){
-var BASE={"v":"3.1.0","h":"aeea1e7158e1ee726e62c856f131f544af7c12501977efa267ae676111d304f9","s":"KdTUzn45a3M8lZbzfWM92yqDippnHpoSSd4uA96N5yUZnuAgvta8EazTocgoldu/hf2HaD0O3DRC8qkzg6IA2A=="}; // le jeu fourni avec l'application : sa version, son empreinte, sa signature
+var BASE={"v":"3.2.0","h":"8e1d17a2aca449f984e00968dac26c9acfd9cd398f35cd5c6fc9ca6824a3edcd","s":"cH26KodYm2gHKV8afKNbS6qB72X/dh8m9NASi3qVWwauINIk6XlApkY5L8Lru20bGJ44/g5fJ7P2CALOEqA+Uw=="}; // le jeu fourni avec l'application : sa version, son empreinte, sa signature
 var PUB="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDwqklMfbO+1C2nnFV5I8mkZ3Om2JteiJexbDntWmW3tXbLJBPlrn0/PG7FbTI8S6X2qaCeBY3gibj689lrmfVA=="; // la clé publique de Bizbille (ECDSA P-256)
 var APPLI=!!window.Capacitor; // l'appli Android : ses fichiers sont toujours là. Sinon, la page (iPhone, ordinateur), dont les fichiers changent à chaque version (sw.js)
 var REMOTE=window.BZ_UPD_BASE!=null?window.BZ_UPD_BASE:(/(^|\.)github\.io$/.test(location.hostname)?"":"https://jeanpetelle15-fr.github.io/bizbille/");
 var LIMIT=2500,T0=Date.now();
+(function(){try{var l=document.createElement("link");l.rel="modulepreload";l.href="rapier2d-det.mjs";document.head.appendChild(l)}catch(e){}})(); // le moteur des billes (3,4 Mo) commence à se charger pendant qu'on choisit la version : « Lancer la partie » est prêt plus tôt
 function vcmp(a,b){a=String(a||"0").split(".");b=String(b||"0").split(".");for(var i=0;i<3;i++){var x=+a[i]||0,y=+b[i]||0;if(x!==y)return x<y?-1:1}return 0}
 function b64(t){var b=atob(t),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function signed(v,h,sig){ // la signature couvre « bizbille », la version et l'empreinte du jeu
@@ -99,7 +100,7 @@ function prends(){ // la même, revérifiée
 }
 function distante(x){ // y a-t-il plus récent sur la page du jeu ? null : non, ou trop lent (le jeu la téléchargera pendant qu'on joue)
   if(REMOTE==null||navigator.onLine===false)return Promise.resolve(null);
-  return get(REMOTE+"version.json?t="+T0,1800,true).then(function(info){
+  return get(REMOTE+"version.json?t="+T0,500,true).then(function(info){ // (une demi-seconde, pas plus : sans bon réseau, le jeu s'ouvre tout de suite, et regarde lui-même s'il y a du neuf pendant qu'on joue)
     if(!info||!info.version||!info.hash||vcmp(info.version,x.v)<=0||F.r.indexOf(court(info.hash))>=0)return null; // (refusée : on attend la suivante)
     var left=LIMIT-(Date.now()-T0);if(left<300)return null;
     return get(REMOTE+"game.html?v="+info.hash,left,false).then(function(html){return hash(html).then(function(h){
