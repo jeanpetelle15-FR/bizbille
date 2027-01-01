@@ -5,9 +5,12 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final int LETTRES_MAX = 130; // en %
+
     /** Ce que le jeu peut demander à l'appli, sous le nom « BZNative » : garder l'écran allumé (ou permettre la veille), et savoir si le téléphone est chaud. Rien d'autre. */
     public class Natif {
         @JavascriptInterface
@@ -48,5 +51,10 @@ public class MainActivity extends BridgeActivity {
         // au départ, l'écran reste allumé ; le jeu permet la veille à l'accueil et dans les menus, et la bloque pendant une partie (wakeMaj)
         garderAllume(true);
         if (getBridge() != null) getBridge().getWebView().addJavascriptInterface(new Natif(), "BZNative"); // (null : pas de WebView sur ce téléphone)
+        // les grosses lettres du téléphone (Réglages, Taille de la police) : le jeu les suit, jusqu'à 130 % (au-delà, des boutons sortiraient de l'écran). Le bandeau des scores, lui, garde sa taille (TZ, partie 1 du jeu)
+        if (getBridge() != null) {
+            WebSettings r = getBridge().getWebView().getSettings();
+            if (r.getTextZoom() > LETTRES_MAX) r.setTextZoom(LETTRES_MAX);
+        }
     }
 }
